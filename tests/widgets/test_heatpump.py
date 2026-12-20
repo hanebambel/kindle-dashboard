@@ -8,7 +8,7 @@ from freezegun import freeze_time
 from httpx import Response
 
 from app.widgets.base import WidgetError
-from app.widgets.heatpump import STALE_AFTER, HeatpumpWidget, _day_bounds
+from app.widgets.heatpump import STALE_AFTER, HeatpumpWeekWidget, HeatpumpWidget, _day_bounds, _midnight
 
 CFG = {"base_url": "http://influx:8086", "database": "iobroker", "lang": "de"}
 
@@ -147,3 +147,83 @@ def test_heatpump_metadata() -> None:
     widget = HeatpumpWidget()
     assert widget.type == "heatpump"
     assert widget.template == "widgets/heatpump.html"
+
+
+def _week(days_wh: list[float | None], ts: float | None, price: float | None = 0.32) -> dict:
+    """The nine statements of the week tile: one energy integral (Wh) per day,
+    oldest first, then the latest power reading and the price. None = no series."""
+    def one(column: str, value: float | None, at: float = 0) -> dict:
+        return {} if value is None else {"series": [{"name": "x", "columns": ["time", column], "values": [[at, value]]}]}
+
+    return {"results": [*(one("integral", wh) for wh in days_wh),
+                        one("last", None if ts is None else 700, ts or 0), one("last", price)]}
+
+
+@pytest.mark.asyncio
+@freeze_time("2026-12-20 15:30:00")  # a Sunday
+async def test_week_fetch_returns_one_bar_per_day_scaled_to_the_tallest() -> None:
+    days = [16700, 14100, 16200, 20000, 19000, 16700, 10000]
+    with respx.mock(base_url="http://influx:8086") as mock:
+        route = mock.get("/query").mock(return_value=Response(200, json=_week(days, time.time())))
+        ctx = await HeatpumpWeekWidget().fetch(CFG)
+    assert ctx["title"] == "Wärmepumpe · 7 Tage"
+    assert ctx["stale"] is None
+    assert [b["day"] for b in ctx["bars"]] == ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "Heute"]
+    assert [b["value"] for b in ctx["bars"]] == ["16,7", "14,1", "16,2", "20,0", "19,0", "16,7", "10,0"]
+    assert [b["today"] for b in ctx["bars"]] == [False] * 6 + [True]
+    assert ctx["bars"][3]["height"] == "100.00"   # 20 kWh is the tallest day
+    assert ctx["bars"][6]["height"] == "50.00"
+    assert [b["left"] for b in ctx["bars"][:2]] == ["0.00", "14.29"]
+    # Average of the six complete days (102.7 kWh / 6), today is left out.
+    assert ctx["avg"] == {"kwh": "17,1", "cost": "5,48", "height": "85.58"}
+    # Same per-day query as the heat-pump tile: local midnight to midnight, today until now.
+    statements = route.calls.last.request.url.params["q"].split("; ")
+    now = datetime.now()
+    starts = [_midnight(now, d) for d in range(6, -1, -1)]
+    assert starts[-2:] == list(_day_bounds(now))
+    inner = 'SELECT mean("value") FROM "lambda_power_in" WHERE time >= {}s AND time < {}s GROUP BY time(1m) fill(previous)'
+    assert statements == [
+        *(f'SELECT integral("mean", 1h) FROM ({inner.format(a, b)})'
+          for a, b in zip(starts, starts[1:] + [int(now.timestamp())])),
+        'SELECT last("value") FROM "lambda_power_in"',
+        'SELECT last("value") FROM "strompreis_wp"',
+    ]
+
+
+@pytest.mark.asyncio
+async def test_week_day_without_data_gets_no_bar_and_stays_out_of_the_average() -> None:
+    days = [10000, None, 20000, None, None, None, None]
+    old = time.time() - STALE_AFTER - 60
+    with respx.mock(base_url="http://influx:8086") as mock:
+        mock.get("/query").mock(return_value=Response(200, json=_week(days, old, price=None)))
+        ctx = await HeatpumpWeekWidget().fetch({**CFG, "lang": "en", "title": "Lambda"})
+    assert ctx["title"] == "Lambda"
+    assert [(b["value"], b["height"]) for b in ctx["bars"]] == [
+        ("10.0", "50.00"), ("–", None), ("20.0", "100.00"), ("–", None), ("–", None), ("–", None),
+        ("0.0", "0.00"),  # nothing logged yet today is zero, not unknown
+    ]
+    assert ctx["bars"][-1]["day"] == "Today"
+    assert ctx["avg"] == {"kwh": "15.0", "cost": None, "height": "75.00"}
+    assert ctx["stale"].startswith("as of ")
+
+
+@pytest.mark.asyncio
+async def test_week_with_only_today_has_no_average() -> None:
+    with respx.mock(base_url="http://influx:8086") as mock:
+        mock.get("/query").mock(return_value=Response(200, json=_week([None] * 6 + [4200], time.time())))
+        ctx = await HeatpumpWeekWidget().fetch(CFG)
+    assert ctx["avg"] is None
+    assert ctx["bars"][-1]["height"] == "100.00"
+
+
+@pytest.mark.asyncio
+async def test_week_without_any_power_reading_raises_widget_error() -> None:
+    with respx.mock(base_url="http://influx:8086") as mock:
+        mock.get("/query").mock(return_value=Response(200, json=_week([None] * 7, None)))
+        with pytest.raises(WidgetError):
+            await HeatpumpWeekWidget().fetch(CFG)
+
+
+def test_week_widget_is_registered() -> None:
+    from app.widgets import get_widget
+    assert get_widget("heatpump_week").template == "widgets/heatpump_week.html"

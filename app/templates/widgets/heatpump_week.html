@@ -1,0 +1,14 @@
+<div class="widget widget-hpweek">
+  {# An old reading matters more than the average: the note takes its place. #}
+  <div class="graph-head">{% if avg and not stale %}<span class="graph-now hpweek-avg-label">{{ labels.avg }} {{ avg.kwh }} kWh{% if avg.cost %} · {{ avg.cost }} €{% endif %}</span>{% endif %}{{ title }}{% if stale %} <span class="graph-stale">&#9888; {{ stale }}</span>{% endif %}</div>
+  {# Everything in the plot is placed in percent of it: left edge of a day's
+     slot, bar height from the baseline. The tallest bar is 100 %. #}
+  <div class="hpweek-plot">
+    {% if avg %}<div class="hpweek-avg" style="bottom: {{ avg.height }}%"></div>{% endif %}
+    {% for b in bars %}
+    {% if b.height %}<div class="hpweek-bar{% if b.today %} hpweek-today{% endif %}" style="left: {{ b.left }}%; height: {{ b.height }}%"></div>{% endif %}
+    <div class="hpweek-value" style="left: {{ b.left }}%; bottom: {{ b.height or 0 }}%"><span>{{ b.value }}</span></div>
+    <div class="hpweek-day{% if b.today %} hpweek-day-today{% endif %}" style="left: {{ b.left }}%">{{ b.day }}</div>
+    {% endfor %}
+  </div>
+</div>

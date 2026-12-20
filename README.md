@@ -29,6 +29,9 @@ dithering (per dashboard: `"dither": "gray16"` (default), `"fs"` for pure black/
   that ioBroker logs to; no token needed. Consumption is the time integral of the electrical
   power (about 2 % above the pump's own energy counter in a three-week check); the price per kWh is the latest value of the `strompreis_wp` measurement.
   Measurement names are set in `MEASUREMENTS` in [`app/widgets/heatpump.py`](app/widgets/heatpump.py)
+- **heatpump_week** — the heat pump's consumption per day as seven bars (six complete days and
+  today so far, drawn as an outline), with the daily average and its cost; same data source and
+  calculation as **heatpump**. Reads best at half the dashboard width or more.
 - **graph** — line chart of one InfluxDB 1.x measurement over the last hours (default 24),
   with the current value; drawn as plain SVG, so it stays crisp in black/white mode
 
@@ -213,7 +216,7 @@ Multiple dashboards are supported — just create more (`morning`, `evening`,
 🔒 = requires `KD_EDITOR_PASSWORD` when set.
 
 Widget data is cached per widget config for the widget's `cache_ttl` (clock 0s,
-iobroker 30s, heatpump 1 min, graph 1 min, grafana 2 min, calendar 5 min, weather 10 min), so the Kindle's
+iobroker 30s, heatpump and heatpump_week 1 min, graph 1 min, grafana 2 min, calendar 5 min, weather 10 min), so the Kindle's
 poll doesn't hit every upstream API each minute.
 
 If a render fails, `/dash/<name>.png` still returns a valid PNG (200) showing

@@ -3,6 +3,7 @@ from typing import Any
 
 from app.widgets import influx
 from app.widgets.base import WidgetError
+from app.widgets.calendar import WEEKDAY_LABELS
 from app.widgets.influx import STALE_AFTER  # noqa: F401  (re-exported for tests)
 
 
@@ -24,21 +25,25 @@ PRICE_MEASUREMENT = "strompreis_wp"
 LABELS = {
     "en": {"title": "Heat pump", "heat": "Heat kW", "power": "Power kW", "buffer": "Buffer top/bottom",
            "hot_water": "Hot water", "outside": "Outside",
-           "today": "Today", "yesterday": "Yesterday"},
+           "today": "Today", "yesterday": "Yesterday", "week": "Heat pump · 7 days", "avg": "avg"},
     "de": {"title": "Wärmepumpe", "heat": "Wärme kW", "power": "Strom kW", "buffer": "Puffer oben/unten",
            "hot_water": "Warmwasser", "outside": "Außen",
-           "today": "Heute", "yesterday": "Gestern"},
+           "today": "Heute", "yesterday": "Gestern", "week": "Wärmepumpe · 7 Tage", "avg": "Ø"},
 }
 
 _QUERY = 'SELECT last("value") FROM ' + ",".join(f'"{m}"' for m in MEASUREMENTS.values())
+DAYS = 7  # bars in the week tile, today included
+
+
+def _midnight(now: datetime, days_ago: int = 0) -> int:
+    """Epoch seconds of the local midnight that began the day `days_ago` days back."""
+    # Via the calendar date, so a day with a DST switch is 23 or 25 hours long.
+    return int(datetime.combine(now.date() - timedelta(days=days_ago), datetime.min.time()).timestamp())
 
 
 def _day_bounds(now: datetime) -> tuple[int, int]:
     """Epoch seconds of local midnight yesterday and today."""
-    today = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    # Via the calendar date, so a day with a DST switch is 23 or 25 hours long.
-    yesterday = datetime.combine(today.date() - timedelta(days=1), today.time())
-    return int(yesterday.timestamp()), int(today.timestamp())
+    return _midnight(now, 1), _midnight(now)
 
 
 def _energy_query(start: int, end: int) -> str:
@@ -60,6 +65,11 @@ def _energy_query(start: int, end: int) -> str:
 
 def _kwh(series: list[dict[str, Any]]) -> float | None:
     return series[0]["values"][0][1] / 1000 if series else None
+
+
+def _energy(kwh: float | None, price: float | None, lang: str) -> dict[str, str | None]:
+    return {"kwh": influx.fmt(kwh, 1, lang),
+            "cost": influx.fmt(kwh * price, 2, lang) if kwh is not None and price else None}
 
 
 def _cop_plausible(cop: float | None) -> bool:
@@ -100,11 +110,6 @@ class HeatpumpWidget:
         lang = cfg.get("lang", "en")
         labels = LABELS.get(lang, LABELS["en"])
         price = price_series[0]["values"][0][1] if price_series else None
-
-        def energy(kwh: float | None) -> dict[str, str | None]:
-            return {"kwh": influx.fmt(kwh, 1, lang),
-                    "cost": influx.fmt(kwh * price, 2, lang) if kwh is not None and price else None}
-
         return {
             "title": cfg.get("title") or labels["title"],
             "labels": labels,
@@ -117,6 +122,54 @@ class HeatpumpWidget:
             "outside": influx.fmt(v["outside"], 1, lang),
             "stale": influx.stale_note(newest, lang),
             # No reading yet today (just after midnight) is zero, not unknown.
-            "today": energy(_kwh(today_wh) or 0.0),
-            "yesterday": energy(_kwh(yesterday_wh)),
+            "today": _energy(_kwh(today_wh) or 0.0, price, lang),
+            "yesterday": _energy(_kwh(yesterday_wh), price, lang),
+        }
+
+
+class HeatpumpWeekWidget:
+    """Daily consumption of the last DAYS days as bars; the last bar is today so far."""
+    type = "heatpump_week"
+    template = "widgets/heatpump_week.html"
+    cache_ttl = 60
+    config_schema = HeatpumpWidget.config_schema
+
+    async def fetch(self, cfg: dict[str, Any]) -> dict[str, Any]:
+        now = datetime.now()
+        starts = [_midnight(now, d) for d in range(DAYS - 1, -1, -1)]
+        ends = starts[1:] + [int(now.timestamp())]
+        # One statement per local day, the same query as the heat-pump tile, so
+        # the bars for today and yesterday match its numbers.
+        *days, latest, price_series = await influx.query(
+            cfg.get("base_url", "http://localhost:8086"), cfg.get("database", "iobroker"),
+            "; ".join([*map(_energy_query, starts, ends),
+                       f'SELECT last("value") FROM "{MEASUREMENTS["power_in"]}"',
+                       f'SELECT last("value") FROM "{PRICE_MEASUREMENT}"']),
+        )
+        if not latest:
+            raise WidgetError("heatpump: no data in InfluxDB")
+        lang = cfg.get("lang", "en")
+        labels = LABELS.get(lang, LABELS["en"])
+        price = price_series[0]["values"][0][1] if price_series else None
+        kwh = [_kwh(day) for day in days]
+        kwh[-1] = kwh[-1] or 0.0  # no reading yet today is zero, not unknown
+        # The average is over complete days only: today is still running.
+        complete = [v for v in kwh[:-1] if v is not None]
+        avg = sum(complete) / len(complete) if complete else None
+        top = max(v for v in kwh if v is not None) or 1.0  # the tallest bar fills the plot
+        weekdays = WEEKDAY_LABELS["german" if lang == "de" else "default"]
+        return {
+            "title": cfg.get("title") or labels["week"],
+            "labels": labels,
+            "stale": influx.stale_note(latest[0]["values"][0][0], lang),
+            "avg": avg and {**_energy(avg, price, lang), "height": f"{avg / top * 100:.2f}"},
+            "bars": [
+                {"left": f"{i / DAYS * 100:.2f}",
+                 # A day without data gets no bar, not a zero bar.
+                 "height": None if v is None else f"{v / top * 100:.2f}",
+                 "value": influx.fmt(v, 1, lang),
+                 "day": labels["today"] if i == DAYS - 1 else weekdays[datetime.fromtimestamp(start).weekday()],
+                 "today": i == DAYS - 1}
+                for i, (start, v) in enumerate(zip(starts, kwh))
+            ],
         }

@@ -47,6 +47,23 @@
 .graph-y { right: 100%; margin-right: 4px; margin-top: calc(-5px * var(--font-scale)); }
 .graph-x { top: 100%; margin-top: 4px; width: calc(60px * var(--font-scale));
            margin-left: calc(-30px * var(--font-scale)); text-align: center; }
+/* Seven day slots of 1/7 of the plot each; the bar takes the middle 56 % of its slot. */
+.widget-hpweek { position: relative; }
+/* The title's size, not the graph's headline size: both must fit one line in the zoom view. */
+.hpweek-avg-label { font-size: calc(14px * var(--font-scale)); }
+.hpweek-plot { position: absolute; top: calc(50px * var(--font-scale)); bottom: calc(24px * var(--font-scale));
+               left: calc(8px * var(--font-scale)); right: calc(8px * var(--font-scale)); border-bottom: 1px solid #000; }
+.hpweek-bar { position: absolute; bottom: 0; width: 8%; margin-left: 3.14%; box-sizing: border-box;
+              background: #000; border-radius: 3px 3px 0 0; }
+/* Today is still running: an outline, so it does not read as a low day. */
+.hpweek-today { background: #fff; border: 2px solid #000; border-bottom: 0; }
+.hpweek-avg { position: absolute; left: 0; right: 0; border-top: 1px dashed #000; }
+.hpweek-value, .hpweek-day { position: absolute; width: 14.28%; text-align: center; line-height: 1;
+                             white-space: nowrap; font-size: calc(12px * var(--font-scale)); }
+.hpweek-value { font-weight: 700; margin-bottom: calc(3px * var(--font-scale)); }
+.hpweek-value span { background: #fff; padding: 0 2px; }
+.hpweek-day { top: 100%; margin-top: calc(5px * var(--font-scale)); }
+.hpweek-day-today { font-weight: 700; }
 .widget.widget-grafana { padding: 0; }
 .widget-grafana { display: flex; align-items: stretch; justify-content: stretch; }
 .widget-grafana img { display: block; }

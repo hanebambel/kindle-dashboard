@@ -4,7 +4,7 @@ from app.widgets.calendar import ICloudCalendarWidget
 from app.widgets.clock import ClockWidget
 from app.widgets.grafana import GrafanaPanelWidget
 from app.widgets.graph import GraphWidget
-from app.widgets.heatpump import HeatpumpWidget
+from app.widgets.heatpump import HeatpumpWeekWidget, HeatpumpWidget
 from app.widgets.iobroker import IobrokerStateWidget
 from app.widgets.weather import WeatherWidget
 
@@ -15,6 +15,7 @@ REGISTRY: dict[str, type[Widget]] = {
     GrafanaPanelWidget.type: GrafanaPanelWidget,
     GraphWidget.type: GraphWidget,
     HeatpumpWidget.type: HeatpumpWidget,
+    HeatpumpWeekWidget.type: HeatpumpWeekWidget,
     ICloudCalendarWidget.type: ICloudCalendarWidget,
 }
 
