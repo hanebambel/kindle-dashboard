@@ -27,6 +27,8 @@ dithering (per dashboard: `"dither": "gray16"` (default), `"fs"` for pure black/
 - **heatpump** — current heat-pump values (thermal/electrical power, COP, buffer, hot water,
   outside temperature) from an InfluxDB 1.x that ioBroker logs to; no token needed.
   Measurement names are set in `MEASUREMENTS` in [`app/widgets/heatpump.py`](app/widgets/heatpump.py)
+- **graph** — line chart of one InfluxDB 1.x measurement over the last hours (default 24),
+  with the current value; drawn as plain SVG, so it stays crisp in black/white mode
 
 Adding a new widget is a few small files. See
 [`.claude/skills/create-widget/SKILL.md`](.claude/skills/create-widget/SKILL.md)
@@ -107,7 +109,8 @@ Open `http://<host>:8080/editor`:
    With a tile focused, arrow keys move it and <kbd>Del</kbd> removes it.
 4. Click a tile to edit its config in the side panel.
 
-Everything saves automatically. The canvas shows the real rendered PNG (the same
+Under **Language on the Kindle** choose English or Deutsch for the texts the widgets
+render (dates, weather, labels). Everything saves automatically. The canvas shows the real rendered PNG (the same
 image the Kindle gets) behind the grid, and it refreshes after every change.
 
 Dashboards are plain JSON files under `config/dashboards/`. Editing them by
@@ -202,13 +205,13 @@ Multiple dashboards are supported — just create more (`morning`, `evening`,
 | PUT    | `/api/dashboards/<name>/layout`               | replace the widget list 🔒              |
 | GET    | `/api/dashboards/<name>/widgets/<id>/config-form` | widget settings form (HTML) 🔒      |
 | PATCH  | `/api/dashboards/<name>/widgets/<id>`         | update one widget's config 🔒           |
-| PATCH  | `/api/dashboards/<name>` `{dither}`          | change shading mode 🔒                  |
+| PATCH  | `/api/dashboards/<name>` `{dither, lang}`    | change shading mode / language 🔒       |
 | PATCH  | `/api/dashboards/<name>/theme`                | merge theme overrides (`null` clears) 🔒 |
 
 🔒 = requires `KD_EDITOR_PASSWORD` when set.
 
 Widget data is cached per widget config for the widget's `cache_ttl` (clock 0s,
-iobroker 30s, heatpump 1 min, grafana 2 min, calendar 5 min, weather 10 min), so the Kindle's
+iobroker 30s, heatpump 1 min, grafana 2 min, graph 5 min, calendar 5 min, weather 10 min), so the Kindle's
 poll doesn't hit every upstream API each minute.
 
 If a render fails, `/dash/<name>.png` still returns a valid PNG (200) showing

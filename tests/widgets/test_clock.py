@@ -22,6 +22,13 @@ async def test_clock_fetch_respects_custom_format() -> None:
     assert ctx["time"] == "14:37:00"
 
 
+@pytest.mark.asyncio
+@freeze_time("2026-12-20 14:37:00")
+async def test_clock_fetch_german_date() -> None:
+    ctx = await ClockWidget().fetch({"format": "HH:mm", "lang": "de"})
+    assert ctx == {"time": "14:37", "date": "Sonntag, 20. Dezember"}
+
+
 def test_clock_metadata() -> None:
     widget = ClockWidget()
     assert widget.type == "clock"

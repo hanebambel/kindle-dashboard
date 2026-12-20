@@ -245,6 +245,10 @@ function applyDither(value) {
   for (const b of document.querySelectorAll('#dither button')) b.setAttribute('aria-pressed', String(b.dataset.value === value));
 }
 
+function applyLang(value) {
+  for (const b of document.querySelectorAll('#lang button')) b.setAttribute('aria-pressed', String(b.dataset.value === value));
+}
+
 function patchTheme(partial) {
   save(async () => applyTheme((await api('PATCH', '/theme', partial)).theme));
 }
@@ -259,6 +263,10 @@ function initTheme() {
   $('#dither').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (b) save(async () => applyDither((await api('PATCH', '', { dither: b.dataset.value })).dither));
+  });
+  $('#lang').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b) save(async () => applyLang((await api('PATCH', '', { lang: b.dataset.value })).lang));
   });
   for (const seg of document.querySelectorAll('.seg[data-theme-key]')) {
     seg.addEventListener('click', e => {
@@ -313,6 +321,7 @@ if (NAME) {
     initGrid(dash);
     applyTheme(dash.theme || {});
     applyDither(dash.dither || 'fs');
+    applyLang(dash.lang || 'en');
     refreshRender();
   }).catch(err => toast('Could not load dashboard: ' + err.message));
 }

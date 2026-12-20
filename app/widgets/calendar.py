@@ -9,11 +9,12 @@ from app.widgets.base import WidgetError
 
 
 ICLOUD_URL = "https://caldav.icloud.com"
-DATE_TIME_FORMATS = {"default", "german"}
 WEEKDAY_LABELS = {
     "default": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     "german": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
 }
+HEADERS = {"default": "Upcoming", "german": "Termine"}
+EMPTY_LABELS = {"default": "No events", "german": "Keine Termine"}
 ALL_DAY_LABELS = {
     "default": "all day",
     "german": "ganztags",
@@ -59,8 +60,8 @@ class ICloudCalendarWidget:
 
     def _normalize_date_time_format(self, cfg: dict[str, Any]) -> str:
         format_name = str(cfg.get("date_time_format", "default")).strip().lower()
-        if format_name in DATE_TIME_FORMATS:
-            return format_name
+        if format_name == "german" or cfg.get("lang") == "de":
+            return "german"
         return "default"
 
     def _format_event_start(self, start: date | datetime, format_name: str) -> dict[str, str]:
@@ -152,7 +153,11 @@ class ICloudCalendarWidget:
         parsed.sort(key=lambda e: _sort_key(e["sort"]))
         for e in parsed:
             e.pop("sort")
-        return {"events": parsed[:max_events]}
+        return {
+            "events": parsed[:max_events],
+            "header": HEADERS[date_time_format],
+            "empty_label": EMPTY_LABELS[date_time_format],
+        }
 
     async def fetch(self, cfg: dict[str, Any]) -> dict[str, Any]:
         return await asyncio.to_thread(self._fetch_sync, cfg)

@@ -2,6 +2,11 @@ from datetime import datetime
 from typing import Any
 
 
+_WEEKDAYS_DE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+_MONTHS_DE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
+              "September", "Oktober", "November", "Dezember"]
+
+
 class ClockWidget:
     type = "clock"
     template = "widgets/clock.html"
@@ -28,5 +33,7 @@ class ClockWidget:
         )
         return {
             "time": now.strftime(strftime_fmt),
-            "date": now.strftime("%Y-%m-%d"),
+            # Lookup tables, not locale.setlocale(): de_DE may not exist on the Pi.
+            "date": f"{_WEEKDAYS_DE[now.weekday()]}, {now.day}. {_MONTHS_DE[now.month - 1]}"
+                    if cfg.get("lang") == "de" else now.strftime("%Y-%m-%d"),
         }

@@ -1,5 +1,5 @@
 <div class="widget widget-calendar">
-  <div class="calendar-header">Upcoming</div>
+  <div class="calendar-header">{{ header }}</div>
   <table class="calendar-table">
     <tbody>
       {% for ev in events %}
@@ -13,7 +13,7 @@
       {% endfor %}
       {% if not events %}
         <tr>
-          <td class="cal-empty" colspan="2">No events</td>
+          <td class="cal-empty" colspan="2">{{ empty_label }}</td>
         </tr>
       {% endif %}
     </tbody>

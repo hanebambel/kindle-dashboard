@@ -8,7 +8,7 @@ from httpx import Response
 from app.widgets.base import WidgetError
 from app.widgets.heatpump import STALE_AFTER, HeatpumpWidget
 
-CFG = {"base_url": "http://influx:8086", "database": "iobroker", "title": "Wärmepumpe"}
+CFG = {"base_url": "http://influx:8086", "database": "iobroker", "lang": "de"}
 
 
 def _series(values: dict[str, float], ts: float) -> dict:
@@ -30,6 +30,7 @@ async def test_heatpump_fetch_formats_values() -> None:
     with respx.mock(base_url="http://influx:8086") as mock:
         route = mock.get("/query").mock(return_value=Response(200, json=_series(FULL, time.time())))
         ctx = await HeatpumpWidget().fetch(CFG)
+    assert ctx.pop("labels")["heat"] == "Wärme kW"
     assert ctx == {
         "title": "Wärmepumpe",
         "power_out": "4,7", "power_in": "0,73", "cop": "6,4",
@@ -85,6 +86,14 @@ async def test_heatpump_fetch_raises_widget_error(response: Response) -> None:
         mock.get("/query").mock(return_value=response)
         with pytest.raises(WidgetError):
             await HeatpumpWidget().fetch(CFG)
+
+
+@pytest.mark.asyncio
+async def test_heatpump_english_dashboard_uses_decimal_point_and_english_labels() -> None:
+    with respx.mock(base_url="http://influx:8086") as mock:
+        mock.get("/query").mock(return_value=Response(200, json=_series(FULL, time.time())))
+        ctx = await HeatpumpWidget().fetch({**CFG, "lang": "en", "title": "Lambda"})
+    assert (ctx["title"], ctx["power_in"], ctx["labels"]["hot_water"]) == ("Lambda", "0.73", "Hot water")
 
 
 def test_heatpump_metadata() -> None:

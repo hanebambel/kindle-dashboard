@@ -103,13 +103,13 @@ def patch_dashboard(
     payload: dict[str, Any] = Body(...),
     store: ConfigStore = Depends(get_config_store),
 ) -> dict:
-    """Update dashboard-level settings. Only `dither` for now."""
+    """Update dashboard-level settings: `dither` and `lang`."""
     dash = _load_or_404(store, name)
-    if set(payload) - {"dither"}:
-        raise HTTPException(status_code=400, detail="only 'dither' can be patched")
+    if set(payload) - {"dither", "lang"}:
+        raise HTTPException(status_code=400, detail="only 'dither' and 'lang' can be patched")
     dash.update(payload)
     _save_or_400(store, name, dash)
-    return {"saved": True, "dither": dash["dither"]}
+    return {"saved": True, "dither": dash.get("dither", "fs"), "lang": dash.get("lang", "en")}
 
 
 @router.put("/api/dashboards/{name}/layout")

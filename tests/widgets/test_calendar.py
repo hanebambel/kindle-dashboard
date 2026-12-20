@@ -42,6 +42,7 @@ async def test_calendar_fetch_returns_upcoming_events(tmp_path) -> None:
     assert ctx["events"][0]["summary"] == "Standup"
     assert ctx["events"][0]["date_label"] == "Wed 20.05."
     assert ctx["events"][0]["time_label"] == "10:00"
+    assert ctx["header"] == "Upcoming"
 
 
 @pytest.mark.asyncio
@@ -75,6 +76,7 @@ async def test_calendar_fetch_supports_german_date_time_format(tmp_path) -> None
 
     assert ctx["events"][0]["date_label"] == "Mi 20.05."
     assert ctx["events"][0]["time_label"] == "11:00 Uhr"
+    assert ctx["header"] == "Termine"
 
 
 @pytest.mark.asyncio

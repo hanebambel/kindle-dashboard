@@ -19,6 +19,7 @@ class InvalidDashboard(Exception):
 REQUIRED_TOP_LEVEL = {"name", "size", "grid", "widgets"}
 REQUIRED_WIDGET = {"id", "type", "pos", "config"}
 DITHER_MODES = {"fs", "gray16", "none"}
+LANGS = {"en", "de"}
 _NAME_RE = re.compile(r"[\w-]{1,64}")
 
 
@@ -65,6 +66,8 @@ class ConfigStore:
             raise InvalidDashboard("widgets must be a list")
         if data.get("dither", "fs") not in DITHER_MODES:
             raise InvalidDashboard(f"dither must be one of {sorted(DITHER_MODES)}")
+        if data.get("lang", "en") not in LANGS:
+            raise InvalidDashboard(f"lang must be one of {sorted(LANGS)}")
         cols, rows = data["grid"]["cols"], data["grid"]["rows"]
         seen: set[str] = set()
         for w in data["widgets"]:

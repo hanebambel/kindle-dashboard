@@ -67,3 +67,14 @@ async def test_render_zoom_fits_one_page_so_back_strip_is_visible():
     from weasyprint import HTML
     html = await render_zoom_html(DASH, "w1")
     assert len(HTML(string=html).render().pages) == 1
+
+
+@pytest.mark.asyncio
+@freeze_time("2026-12-20 09:00:00")
+async def test_dashboard_lang_reaches_widgets_and_back_strip():
+    de = {**DASH, "lang": "de"}
+    html = await render_zoom_html(de, "w1")
+    assert "Sonntag, 20. Dezember" in html
+    assert "&larr; zurück" in html
+    # Same widget config, other language: must not be served from the German cache entry.
+    assert "2026-12-20" in await render_zoom_html(DASH, "w1")

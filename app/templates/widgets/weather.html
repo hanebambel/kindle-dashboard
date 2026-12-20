@@ -11,7 +11,7 @@
       <div class="weather-day">
         <div class="weather-day-icon">{{ day.icon_svg | safe }}</div>
         <div class="weather-day-temps">{{ day.max }}° / {{ day.min }}°</div>
-        <div class="weather-day-date">{{ day.date[5:] }}</div>
+        <div class="weather-day-date">{{ day.date_label }}</div>
       </div>
     {% endfor %}
   </div>

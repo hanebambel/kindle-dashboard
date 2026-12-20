@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -6,13 +7,39 @@ import httpx
 from app.widgets.base import WidgetError
 
 
+# WMO weather code -> (English, German) label.
 WEATHER_CODES = {
-    0: "Clear", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast",
-    45: "Fog", 48: "Rime fog", 51: "Light drizzle", 53: "Drizzle",
-    55: "Heavy drizzle", 61: "Light rain", 63: "Rain", 65: "Heavy rain",
-    71: "Light snow", 73: "Snow", 75: "Heavy snow", 80: "Showers",
-    81: "Heavy showers", 82: "Violent showers", 95: "Thunderstorm",
+    0: ("Clear", "Klar"), 1: ("Mainly clear", "Überwiegend klar"),
+    2: ("Partly cloudy", "Teils bewölkt"), 3: ("Overcast", "Bedeckt"),
+    45: ("Fog", "Nebel"), 48: ("Rime fog", "Reifnebel"),
+    51: ("Light drizzle", "Leichter Nieselregen"), 53: ("Drizzle", "Nieselregen"),
+    55: ("Heavy drizzle", "Starker Nieselregen"),
+    56: ("Freezing drizzle", "Gefrierender Nieselregen"),
+    57: ("Heavy freezing drizzle", "Starker gefrierender Nieselregen"),
+    61: ("Light rain", "Leichter Regen"), 63: ("Rain", "Regen"), 65: ("Heavy rain", "Starker Regen"),
+    66: ("Freezing rain", "Gefrierender Regen"), 67: ("Heavy freezing rain", "Starker gefrierender Regen"),
+    71: ("Light snow", "Leichter Schneefall"), 73: ("Snow", "Schneefall"),
+    75: ("Heavy snow", "Starker Schneefall"), 77: ("Snow grains", "Schneegriesel"),
+    80: ("Showers", "Schauer"), 81: ("Heavy showers", "Starke Schauer"),
+    82: ("Violent showers", "Heftige Schauer"),
+    85: ("Snow showers", "Schneeschauer"), 86: ("Heavy snow showers", "Starke Schneeschauer"),
+    95: ("Thunderstorm", "Gewitter"),
+    96: ("Thunderstorm with hail", "Gewitter mit Hagel"),
+    99: ("Thunderstorm with heavy hail", "Gewitter mit starkem Hagel"),
 }
+_WEEKDAYS_DE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+
+
+def _label(code: int, lang: str) -> str:
+    return WEATHER_CODES.get(code, ("?", "?"))[lang == "de"]
+
+
+def _day_label(iso_date: str, lang: str) -> str:
+    """'2026-12-20' -> '12-20', or 'So 20.' in German (short enough not to wrap when zoomed)."""
+    if lang != "de":
+        return iso_date[5:]
+    d = date.fromisoformat(iso_date)
+    return f"{_WEEKDAYS_DE[d.weekday()]} {d.day}."
 
 # Open-Meteo weather code → Lucide icon name. Codes not listed
 # fall back to "cloud" via _icon_name_for_code below.
@@ -22,10 +49,12 @@ _ICON_NAMES: dict[int, str] = {
     3: "cloud",
     45: "cloud-fog", 48: "cloud-fog",
     51: "cloud-drizzle", 53: "cloud-drizzle", 55: "cloud-drizzle",
-    61: "cloud-rain", 63: "cloud-rain", 65: "cloud-rain",
-    71: "cloud-snow", 73: "cloud-snow", 75: "cloud-snow",
+    56: "cloud-drizzle", 57: "cloud-drizzle",
+    61: "cloud-rain", 63: "cloud-rain", 65: "cloud-rain", 66: "cloud-rain", 67: "cloud-rain",
+    71: "cloud-snow", 73: "cloud-snow", 75: "cloud-snow", 77: "cloud-snow",
     80: "cloud-rain-wind", 81: "cloud-rain-wind", 82: "cloud-rain-wind",
-    95: "cloud-lightning",
+    85: "cloud-snow", 86: "cloud-snow",
+    95: "cloud-lightning", 96: "cloud-lightning", 99: "cloud-lightning",
 }
 
 
@@ -95,6 +124,7 @@ class WeatherWidget:
     async def fetch(self, cfg: dict[str, Any]) -> dict[str, Any]:
         lat, lon = await self._resolve_coords(cfg)
         days = int(cfg.get("days", 3))
+        lang = cfg.get("lang", "en")
         params = {
             "latitude": lat,
             "longitude": lon,
@@ -116,14 +146,15 @@ class WeatherWidget:
         current_code = current["weather_code"]
         return {
             "current_temp": round(current["temperature_2m"]),
-            "current_label": WEATHER_CODES.get(current_code, "?"),
+            "current_label": _label(current_code, lang),
             "current_icon_svg": _load_icon_svg(_icon_name_for_code(current_code)),
             "forecast": [
                 {
                     "date": daily["time"][i],
+                    "date_label": _day_label(daily["time"][i], lang),
                     "max": round(daily["temperature_2m_max"][i]),
                     "min": round(daily["temperature_2m_min"][i]),
-                    "label": WEATHER_CODES.get(daily["weather_code"][i], "?"),
+                    "label": _label(daily["weather_code"][i], lang),
                     "icon_svg": _load_icon_svg(
                         _icon_name_for_code(daily["weather_code"][i])
                     ),

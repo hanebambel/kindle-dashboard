@@ -33,6 +33,8 @@ Ask the user, one at a time:
 - **No `print()` or logging.info in fetch.** Errors are signaled by exceptions.
 - **Tests use respx for HTTP mocking** or `unittest.mock` for non-HTTP. Never make real network calls in tests.
 - **No state outside `fetch()`.** Widget instances may be reused; don't store fetched data on `self`.
+- **Language.** The renderer adds the dashboard language to the config as `cfg["lang"]` (`"en"` or `"de"`). Any text the widget produces (labels, weekday names, number format) follows it; English is the default. Use lookup tables, not `locale.setlocale`.
+- **Keep the layout flat.** WeasyPrint lays out flexbox in pure Python and nested flex containers multiply the cost (seconds on a Pi). Use block or table layout and at most one flex level per widget.
 - **CSS scoping.** Add CSS rules under `.widget-<name>` to `app/templates/_widgets.css` (shared by the dashboard and the zoom view). Size fonts as `calc(<px> * var(--font-scale))` so the zoom view scales them.
 
 ## Templates

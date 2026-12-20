@@ -30,6 +30,17 @@
 .hp-value { font-weight: 700; line-height: 1.1; white-space: nowrap; font-size: calc(24px * var(--font-scale)); }
 .hp-main .hp-value { font-size: calc(36px * var(--font-scale)); }
 .hp-label { font-size: calc(13px * var(--font-scale)); }
+/* The plot is pinned to the tile edges; its SVG and tick labels use percentages of it. */
+.widget-graph { position: relative; }
+.graph-head { font-size: calc(14px * var(--font-scale)); font-weight: 700; white-space: nowrap; }
+.graph-now { float: right; margin-left: 8px; font-size: calc(20px * var(--font-scale)); line-height: 1; }
+.graph-plot { position: absolute; top: calc(34px * var(--font-scale)); bottom: calc(22px * var(--font-scale));
+              left: calc(38px * var(--font-scale)); right: calc(16px * var(--font-scale)); }
+.graph-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.graph-y, .graph-x { position: absolute; font-size: calc(11px * var(--font-scale)); line-height: 1; }
+.graph-y { right: 100%; margin-right: 4px; margin-top: calc(-5px * var(--font-scale)); }
+.graph-x { top: 100%; margin-top: 4px; width: calc(60px * var(--font-scale));
+           margin-left: calc(-30px * var(--font-scale)); text-align: center; }
 .widget.widget-grafana { padding: 0; }
 .widget-grafana { display: flex; align-items: stretch; justify-content: stretch; }
 .widget-grafana img { display: block; }

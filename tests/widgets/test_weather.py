@@ -41,6 +41,24 @@ async def test_weather_fetch_returns_current_and_forecast() -> None:
     # cheap check is just that each day got a non-empty inline SVG.
     for day in ctx["forecast"]:
         assert "<svg" in day["icon_svg"]
+    assert ctx["forecast"][1]["date_label"] == "05-21"
+
+
+@pytest.mark.asyncio
+async def test_weather_fetch_german_labels_and_snow_shower_code() -> None:
+    fake = {
+        "current": {"temperature_2m": -1.2, "weather_code": 85, "time": "2026-12-20T09:00"},
+        "daily": {
+            "time": ["2026-12-20"], "temperature_2m_max": [1.0], "temperature_2m_min": [-3.0],
+            "weather_code": [3],
+        },
+    }
+    with respx.mock(base_url="https://api.open-meteo.com") as mock:
+        mock.get("/v1/forecast").mock(return_value=Response(200, json=fake))
+        ctx = await WeatherWidget().fetch({"lat": 48.1, "lon": 11.6, "days": 1, "lang": "de"})
+    assert ctx["current_label"] == "Schneeschauer"
+    assert ctx["forecast"][0]["label"] == "Bedeckt"
+    assert ctx["forecast"][0]["date_label"] == "So 20."
 
 
 @pytest.mark.asyncio
@@ -99,7 +117,7 @@ def test_icon_name_for_code_known(code: int, expected: str) -> None:
 
 
 def test_icon_name_for_code_unknown_falls_back_to_cloud() -> None:
-    assert _icon_name_for_code(99) == "cloud"
+    assert _icon_name_for_code(4) == "cloud"
     assert _icon_name_for_code(-1) == "cloud"
 
 

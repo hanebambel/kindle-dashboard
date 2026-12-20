@@ -39,14 +39,18 @@ def _resolve_theme(dashboard: dict[str, Any]) -> dict[str, Any]:
     return theme_mod.resolve(dashboard.get("theme"), fonts_base=_FONTS_BASE_URL)
 
 
-async def _fetch_ctx(widget_cfg: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+BACK_LABELS = {"en": "back", "de": "zurück"}
+
+
+async def _fetch_ctx(widget_cfg: dict[str, Any], lang: str) -> tuple[str, dict[str, Any]]:
     """Return (template, ctx) for a widget, reusing a fresh cached ctx. Raises on failure."""
     widget = get_widget(widget_cfg["type"])
     # Schema defaults apply here too, not just in the editor form, so a widget
     # that was never opened in the editor still gets them.
     props = widget.config_schema.get("properties", {})
     cfg = {**{k: p["default"] for k, p in props.items() if "default" in p},
-           **widget_cfg.get("config", {})}
+           **widget_cfg.get("config", {}),
+           "lang": lang}  # dashboard language; part of the cache key below
     missing = [props.get(k, {}).get("title", k)
                for k in widget.config_schema.get("required", []) if cfg.get(k) in (None, "")]
     if missing:
@@ -62,18 +66,19 @@ async def _fetch_ctx(widget_cfg: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     return widget.template, ctx
 
 
-async def _render_body(widget_cfg: dict[str, Any]) -> tuple[str, str | None]:
+async def _render_body(widget_cfg: dict[str, Any], lang: str = "en") -> tuple[str, str | None]:
     """Return (body_html, error). Errors are per-widget so one bad widget never
     breaks the whole dashboard."""
     try:
-        template, ctx = await _fetch_ctx(widget_cfg)
+        template, ctx = await _fetch_ctx(widget_cfg, lang)
         return await _env.get_template(template).render_async(**ctx), None
     except Exception as exc:  # noqa: BLE001
         return "", str(exc) or type(exc).__name__
 
 
 async def render_dashboard_html(dashboard: dict[str, Any]) -> str:
-    bodies = await asyncio.gather(*[_render_body(w) for w in dashboard["widgets"]])
+    lang = dashboard.get("lang", "en")
+    bodies = await asyncio.gather(*[_render_body(w, lang) for w in dashboard["widgets"]])
     items = [
         {"pos": w["pos"], "body": body, "error": error}
         for w, (body, error) in zip(dashboard["widgets"], bodies)
@@ -92,7 +97,8 @@ async def render_zoom_html(dashboard: dict[str, Any], widget_id: str) -> str:
     widget_cfg = next((w for w in dashboard["widgets"] if w["id"] == widget_id), None)
     if widget_cfg is None:
         raise KeyError(f"widget {widget_id!r} not in dashboard {dashboard['name']!r}")
-    body, error = await _render_body(widget_cfg)
+    lang = dashboard.get("lang", "en")
+    body, error = await _render_body(widget_cfg, lang)
     height = dashboard["size"]["h"]
     return await _env.get_template("zoom.html").render_async(
         width=dashboard["size"]["w"],
@@ -102,6 +108,7 @@ async def render_zoom_html(dashboard: dict[str, Any], widget_id: str) -> str:
         body=body,
         error=error,
         zoom_factor=ZOOM_FACTOR,
+        back_label=BACK_LABELS[lang],
         theme=_resolve_theme(dashboard),
     )
 

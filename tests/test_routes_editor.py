@@ -256,3 +256,14 @@ def test_new_dashboard_defaults_to_gray16_and_dither_is_patchable(client) -> Non
     assert store.load("fresh")["dither"] == "fs"
     assert c.patch("/api/dashboards/fresh", json={"dither": "sepia"}).status_code == 400
     assert c.patch("/api/dashboards/fresh", json={"name": "x"}).status_code == 400
+
+
+def test_patch_dashboard_lang(client) -> None:
+    c, store = client
+    store.save("demo", {"name": "demo", "size": {"w": 758, "h": 1024},
+                        "grid": {"cols": 12, "rows": 16}, "dither": "fs", "widgets": []})
+    resp = c.patch("/api/dashboards/demo", json={"lang": "de"})
+    assert resp.status_code == 200
+    assert resp.json()["lang"] == "de"
+    assert store.load("demo")["lang"] == "de"
+    assert c.patch("/api/dashboards/demo", json={"lang": "fr"}).status_code == 400
