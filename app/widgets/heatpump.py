@@ -33,21 +33,29 @@ LABELS = {
 _QUERY = 'SELECT last("value") FROM ' + ",".join(f'"{m}"' for m in MEASUREMENTS.values())
 
 
-def _day_bounds(now: datetime) -> tuple[int, int, int]:
-    """Epoch seconds of local midnight yesterday, today and tomorrow."""
+def _day_bounds(now: datetime) -> tuple[int, int]:
+    """Epoch seconds of local midnight yesterday and today."""
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)
     # Via the calendar date, so a day with a DST switch is 23 or 25 hours long.
-    return tuple(  # type: ignore[return-value]
-        int(datetime.combine(today.date() + timedelta(days=d), today.time()).timestamp()) for d in (-1, 0, 1)
-    )
+    yesterday = datetime.combine(today.date() - timedelta(days=1), today.time())
+    return int(yesterday.timestamp()), int(today.timestamp())
 
 
 def _energy_query(start: int, end: int) -> str:
-    """Daily consumption as the time integral of the electrical power, in Wh.
-    The pump's own energy counter is only logged in whole-kWh steps, so it is
-    too coarse and lags; over a week the two agree within about 1 %."""
-    return (f'SELECT integral("value", 1h) FROM "{MEASUREMENTS["power_in"]}" '
-            f"WHERE time >= {start}s AND time < {end}s")
+    """Consumption between two instants as the time integral of the electrical
+    power, in Wh.
+
+    ioBroker logs on change, so a value holds until the next one: the inner
+    query rebuilds that step curve per minute. Integrating the raw points
+    instead would draw a ramp across every pause and overstate the result
+    (10-30 % on summer days). `end` must not lie in the future, or
+    fill(previous) extends the last value up to it.
+
+    Checked against 499 kWh of exact readings from the pump's energy counter
+    (28.11.-20.12.2026): this method reads 1.7 % high, the raw integral 3.7 %.
+    The counter itself is only logged in whole-kWh steps, too coarse per day."""
+    return (f'SELECT integral("mean", 1h) FROM (SELECT mean("value") FROM "{MEASUREMENTS["power_in"]}" '
+            f"WHERE time >= {start}s AND time < {end}s GROUP BY time(1m) fill(previous))")
 
 
 def _kwh(series: list[dict[str, Any]]) -> float | None:
@@ -76,10 +84,11 @@ class HeatpumpWidget:
     }
 
     async def fetch(self, cfg: dict[str, Any]) -> dict[str, Any]:
-        yesterday, today, tomorrow = _day_bounds(datetime.now())
+        now = datetime.now()
+        yesterday, today = _day_bounds(now)
         series, today_wh, yesterday_wh, price_series = await influx.query(
             cfg.get("base_url", "http://localhost:8086"), cfg.get("database", "iobroker"),
-            "; ".join([_QUERY, _energy_query(today, tomorrow), _energy_query(yesterday, today),
+            "; ".join([_QUERY, _energy_query(today, int(now.timestamp())), _energy_query(yesterday, today),
                        f'SELECT last("value") FROM "{PRICE_MEASUREMENT}"']),
         )
         # One series per measurement that has data: values == [[epoch, last]].

@@ -4,6 +4,7 @@ from datetime import datetime
 
 import pytest
 import respx
+from freezegun import freeze_time
 from httpx import Response
 
 from app.widgets.base import WidgetError
@@ -40,6 +41,7 @@ FULL = {
 
 
 @pytest.mark.asyncio
+@freeze_time("2026-12-20 15:30:00")
 async def test_heatpump_fetch_formats_values() -> None:
     with respx.mock(base_url="http://influx:8086") as mock:
         route = mock.get("/query").mock(return_value=Response(200, json=_series(FULL, time.time())))
@@ -58,12 +60,14 @@ async def test_heatpump_fetch_formats_values() -> None:
     assert params["epoch"] == "s"
     assert params["q"].startswith('SELECT last("value") FROM "lambda_power_out",')
     assert '"lambda_aussentemperatur"' in params["q"]
-    # Then today's and yesterday's energy between local midnights, and the price.
-    yesterday, today, tomorrow = _day_bounds(datetime.now())
-    statements = params["q"].split("; ")
-    assert statements[1:] == [
-        f'SELECT integral("value", 1h) FROM "lambda_power_in" WHERE time >= {today}s AND time < {tomorrow}s',
-        f'SELECT integral("value", 1h) FROM "lambda_power_in" WHERE time >= {yesterday}s AND time < {today}s',
+    # Then energy for today (midnight until now, never into the future) and for
+    # yesterday (midnight to midnight) from the per-minute step curve, and the price.
+    yesterday, today = _day_bounds(datetime.now())
+    now = int(datetime.now().timestamp())
+    inner = 'SELECT mean("value") FROM "lambda_power_in" WHERE time >= {}s AND time < {}s GROUP BY time(1m) fill(previous)'
+    assert params["q"].split("; ")[1:] == [
+        f'SELECT integral("mean", 1h) FROM ({inner.format(today, now)})',
+        f'SELECT integral("mean", 1h) FROM ({inner.format(yesterday, today)})',
         'SELECT last("value") FROM "strompreis_wp"',
     ]
 
@@ -102,11 +106,10 @@ async def test_heatpump_energy_without_price_or_readings() -> None:
 
 def test_day_bounds_are_local_midnights_around_now() -> None:
     now = datetime(2026, 12, 20, 15, 30)
-    yesterday, today, tomorrow = _day_bounds(now)
+    yesterday, today = _day_bounds(now)
     assert today == int(datetime(2026, 12, 20).timestamp())
-    assert today <= now.timestamp() < tomorrow
-    # 24 h apart, or 23/25 on a day the clocks change in the machine's time zone.
-    assert {(today - yesterday) // 3600, (tomorrow - today) // 3600} <= {23, 24, 25}
+    assert yesterday == int(datetime(2026, 12, 19).timestamp())
+    assert yesterday < today <= now.timestamp()
 
 
 @pytest.mark.asyncio
