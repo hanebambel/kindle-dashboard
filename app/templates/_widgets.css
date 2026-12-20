@@ -5,18 +5,18 @@
 .clock-date { font-size: calc(22px * var(--font-scale)); margin-top: 4px; }
 .widget-error { color: #000; font-size: calc(14px * var(--font-scale)); padding: 8px;
                 display: flex; align-items: center; justify-content: center; }
-.widget-weather { display: flex; flex-direction: column; gap: 8px; }
+/* WeasyPrint's flex layout is pure Python and nesting multiplies its cost (seconds
+   on a Pi), so widgets use block/table layout and at most one flex level. */
 .weather-now { display: flex; align-items: center; gap: 12px; }
 .weather-icon { flex: 0 0 auto; line-height: 0; }
 .weather-icon svg { width: calc(56px * var(--font-scale)); height: calc(56px * var(--font-scale)); }
-.weather-now-text { display: flex; flex-direction: column; }
 .weather-temp { font-size: calc(48px * var(--font-scale)); font-weight: 700; line-height: 1; }
 .weather-label { font-size: calc(18px * var(--font-scale)); }
-.weather-forecast { display: flex; gap: 8px; }
-.weather-day { flex: 1; border: var(--border); padding: var(--cell-padding); font-size: calc(12px * var(--font-scale)); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.weather-day-icon { line-height: 0; }
+.weather-forecast { display: table; table-layout: fixed; border-spacing: 8px 0; width: calc(100% + 16px); margin: 8px -8px 0; }
+.weather-day { display: table-cell; border: var(--border); padding: var(--cell-padding); font-size: calc(12px * var(--font-scale)); text-align: center; }
+.weather-day-icon { line-height: 0; margin-bottom: 2px; }
 .weather-day-icon svg { width: calc(28px * var(--font-scale)); height: calc(28px * var(--font-scale)); }
-.weather-day-temps { font-weight: 700; }
+.weather-day-temps { font-weight: 700; margin-bottom: 2px; }
 .weather-day-date { color: #000; opacity: 0.8; }
 .widget-iobroker { text-align: center; }
 .iobroker-label { font-size: calc(14px * var(--font-scale)); }
@@ -24,9 +24,9 @@
 .widget-heatpump { display: flex; flex-direction: column; justify-content: space-between; }
 .hp-title { font-size: calc(14px * var(--font-scale)); font-weight: 700; }
 .hp-stale { font-weight: 400; }
-.hp-row { display: flex; align-items: flex-start; }
-.hp-temps { border-top: var(--divider); padding-top: calc(6px * var(--font-scale)); }
-.hp-stat { flex: 1; text-align: center; }
+.hp-row { display: table; width: 100%; }
+.hp-temps { border-top: var(--divider); margin-top: calc(6px * var(--font-scale)); padding-top: calc(6px * var(--font-scale)); }
+.hp-stat { display: table-cell; width: 33%; text-align: center; }
 .hp-value { font-weight: 700; line-height: 1.1; white-space: nowrap; font-size: calc(24px * var(--font-scale)); }
 .hp-main .hp-value { font-size: calc(36px * var(--font-scale)); }
 .hp-label { font-size: calc(13px * var(--font-scale)); }
