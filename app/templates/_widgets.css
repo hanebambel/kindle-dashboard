@@ -32,8 +32,12 @@
 .hp-label { font-size: calc(13px * var(--font-scale)); }
 /* The plot is pinned to the tile edges; its SVG and tick labels use percentages of it. */
 .widget-graph { position: relative; }
-.graph-head { font-size: calc(14px * var(--font-scale)); font-weight: 700; white-space: nowrap; }
-.graph-now { float: right; margin-left: 8px; font-size: calc(20px * var(--font-scale)); line-height: 1; }
+.graph-head { position: relative; overflow: hidden; white-space: nowrap; font-weight: 700;
+              font-size: calc(14px * var(--font-scale)); line-height: calc(22px * var(--font-scale)); }
+/* The value sits on top of the title's right end, so a long title is cut off, not wrapped. */
+.graph-now { position: absolute; top: 0; right: 0; padding-left: 8px; background: #fff;
+             font-size: calc(20px * var(--font-scale)); }
+.graph-stale { font-weight: 400; }
 .graph-plot { position: absolute; top: calc(34px * var(--font-scale)); bottom: calc(22px * var(--font-scale));
               left: calc(38px * var(--font-scale)); right: calc(16px * var(--font-scale)); }
 .graph-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }

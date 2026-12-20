@@ -31,9 +31,9 @@ def _y_ticks(lo: float, hi: float) -> list[float]:
 
 
 def _x_ticks(t0: float, t1: float, lang: str) -> list[dict[str, str]]:
-    """Clock-aligned time labels in local time, at most about six."""
+    """Clock-aligned time labels in local time, at most four."""
     hours = (t1 - t0) / 3600
-    step = next((s for s in (1, 2, 3, 6, 12, 24, 48) if hours / s <= 6), 48)
+    step = next((s for s in (1, 2, 3, 6, 12, 24, 48) if hours / s <= 4), 48)
     fmt = "%H:%M" if step < 24 else ("%d.%m." if lang == "de" else "%m-%d")
     tick = datetime.fromtimestamp(t0).replace(hour=0, minute=0, second=0, microsecond=0)
     ticks = []
@@ -48,7 +48,7 @@ def _x_ticks(t0: float, t1: float, lang: str) -> list[dict[str, str]]:
 class GraphWidget:
     type = "graph"
     template = "widgets/graph.html"
-    cache_ttl = 300
+    cache_ttl = 60
     config_schema = {
         "type": "object",
         "required": ["measurement"],
@@ -83,16 +83,25 @@ class GraphWidget:
 
         bucket = max(hours * 3600 // POINTS, 60)  # seconds
         # ioBroker logs on change: a value holds until the next one, hence fill(previous).
-        series = await influx.query(
+        # The second statement is the latest real reading: the headline value and
+        # the age check. fill(previous) would otherwise extend a dead sensor's line.
+        series, latest = await influx.query(
             cfg.get("base_url", "http://localhost:8086"), cfg.get("database", "iobroker"),
             f'SELECT mean("value") FROM "{measurement}" WHERE time > now() - {hours}h '
-            f"GROUP BY time({bucket}s) fill(previous)",
+            f'GROUP BY time({bucket}s) fill(previous); SELECT last("value") FROM "{measurement}"',
         )
+        if not latest:
+            raise WidgetError(f"graph: no data for {measurement!r}")
+        last_ts, last_value = latest[0]["values"][0]
         t1 = time.time()
         t0 = t1 - hours * 3600
-        # (x in 0..1, value); None where a bucket has no value yet.
+        stale = influx.stale_note(last_ts, lang)
+        # A reading that is still fresh counts up to now; a stale one ends where it was taken.
+        line_end = last_ts if stale else t1
+        # (x in 0..1, value); None where a bucket has no value.
         points = [
-            (min(max((ts + bucket / 2 - t0) / (t1 - t0), 0.0), 1.0), None if v is None else v * scale)
+            (min(max((ts + bucket / 2 - t0) / (t1 - t0), 0.0), 1.0),
+             None if v is None or ts > line_end else v * scale)
             for ts, v in (series[0]["values"] if series else [])
         ]
         values = [v for _, v in points if v is not None]
@@ -109,7 +118,8 @@ class GraphWidget:
         tick_digits = next(d for d in range(11) if all(abs(round(t, d) - t) < 1e-9 for t in ticks))
         return {
             "title": cfg.get("title") or measurement,
-            "now": influx.fmt(values[-1], decimals, lang) + str(cfg.get("unit", "")),
+            "now": influx.fmt(last_value * scale, decimals, lang) + str(cfg.get("unit", "")),
+            "stale": stale,
             # One <line> per pair of neighbouring points; a gap in the data breaks the line.
             "segments": [
                 {"x1": f"{xa * 100:.2f}", "y1": y(va), "x2": f"{xb * 100:.2f}", "y2": y(vb)}

@@ -1,5 +1,5 @@
 <div class="widget widget-graph">
-  <div class="graph-head"><span class="graph-now">{{ now }}</span>{{ title }}</div>
+  <div class="graph-head"><span class="graph-now">{{ now }}</span>{{ title }}{% if stale %} <span class="graph-stale">&#9888; {{ stale }}</span>{% endif %}</div>
   <div class="graph-plot">
     {# No viewBox: the SVG takes the plot's pixel size and all coordinates are
        percentages, so the stroke keeps its width at every tile size. #}

@@ -71,7 +71,7 @@ async def test_heatpump_marks_old_data_as_stale() -> None:
     with respx.mock(base_url="http://influx:8086") as mock:
         mock.get("/query").mock(return_value=Response(200, json=_series(FULL, old)))
         ctx = await HeatpumpWidget().fetch(CFG)
-    assert re.fullmatch(r"\d\d\.\d\d\. \d\d:\d\d", ctx["stale"])
+    assert re.fullmatch(r"Stand \d\d\.\d\d\. \d\d:\d\d", ctx["stale"])
 
 
 @pytest.mark.asyncio

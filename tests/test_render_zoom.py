@@ -76,5 +76,23 @@ async def test_dashboard_lang_reaches_widgets_and_back_strip():
     html = await render_zoom_html(de, "w1")
     assert "Sonntag, 20. Dezember" in html
     assert "&larr; zurück" in html
-    # Same widget config, other language: must not be served from the German cache entry.
     assert "2026-12-20" in await render_zoom_html(DASH, "w1")
+
+
+@pytest.mark.asyncio
+async def test_widget_cache_is_separate_per_language(monkeypatch):
+    from app.widgets.iobroker import IobrokerStateWidget
+
+    calls = []
+
+    async def fake_fetch(self, cfg):
+        calls.append(cfg["lang"])
+        return {"value": cfg["lang"], "label": "L", "unit": ""}
+
+    monkeypatch.setattr(IobrokerStateWidget, "fetch", fake_fetch)  # cache_ttl 30
+    dash = {**DASH, "widgets": [{"id": "w1", "type": "iobroker", "pos": {"x": 0, "y": 0, "w": 6, "h": 4},
+                                 "config": {"state_id": "lang.cache.test", "label": "L"}}]}
+    for lang in ("de", "en", "de", "en"):
+        html = await render_zoom_html({**dash, "lang": lang}, "w1")
+        assert f'iobroker-value">{lang}<' in html
+    assert calls == ["de", "en"]  # one fetch per language, then cached

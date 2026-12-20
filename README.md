@@ -211,7 +211,7 @@ Multiple dashboards are supported — just create more (`morning`, `evening`,
 🔒 = requires `KD_EDITOR_PASSWORD` when set.
 
 Widget data is cached per widget config for the widget's `cache_ttl` (clock 0s,
-iobroker 30s, heatpump 1 min, grafana 2 min, graph 5 min, calendar 5 min, weather 10 min), so the Kindle's
+iobroker 30s, heatpump 1 min, graph 1 min, grafana 2 min, calendar 5 min, weather 10 min), so the Kindle's
 poll doesn't hit every upstream API each minute.
 
 If a render fails, `/dash/<name>.png` still returns a valid PNG (200) showing

@@ -108,7 +108,7 @@ async def render_zoom_html(dashboard: dict[str, Any], widget_id: str) -> str:
         body=body,
         error=error,
         zoom_factor=ZOOM_FACTOR,
-        back_label=BACK_LABELS[lang],
+        back_label=BACK_LABELS.get(lang, "back"),
         theme=_resolve_theme(dashboard),
     )
 

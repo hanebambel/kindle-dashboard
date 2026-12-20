@@ -1,9 +1,8 @@
-import time
-from datetime import datetime
 from typing import Any
 
 from app.widgets import influx
 from app.widgets.base import WidgetError
+from app.widgets.influx import STALE_AFTER  # noqa: F401  (re-exported for tests)
 
 
 # Context key -> InfluxDB measurement. These are the ioBroker alias names the
@@ -17,15 +16,11 @@ MEASUREMENTS = {
     "hot_water": "lambda_bw_temp",            # °C
     "outside": "lambda_aussentemperatur",     # °C
 }
-# ioBroker logs on change, so single values can be minutes old. Only when the
-# newest of all of them is this old does the tile say so.
-STALE_AFTER = 3600  # seconds
-
 LABELS = {
     "en": {"title": "Heat pump", "heat": "Heat kW", "power": "Power kW", "buffer": "Buffer top/bottom",
-           "hot_water": "Hot water", "outside": "Outside", "stale": "as of"},
+           "hot_water": "Hot water", "outside": "Outside"},
     "de": {"title": "Wärmepumpe", "heat": "Wärme kW", "power": "Strom kW", "buffer": "Puffer oben/unten",
-           "hot_water": "Warmwasser", "outside": "Außen", "stale": "Stand"},
+           "hot_water": "Warmwasser", "outside": "Außen"},
 }
 
 _QUERY = 'SELECT last("value") FROM ' + ",".join(f'"{m}"' for m in MEASUREMENTS.values())
@@ -53,7 +48,7 @@ class HeatpumpWidget:
     }
 
     async def fetch(self, cfg: dict[str, Any]) -> dict[str, Any]:
-        series = await influx.query(
+        (series,) = await influx.query(
             cfg.get("base_url", "http://localhost:8086"), cfg.get("database", "iobroker"), _QUERY
         )
         # One series per measurement that has data: values == [[epoch, last]].
@@ -75,6 +70,5 @@ class HeatpumpWidget:
             "buffer_bottom": influx.fmt(v["buffer_bottom"], 0, lang),
             "hot_water": influx.fmt(v["hot_water"], 0, lang),
             "outside": influx.fmt(v["outside"], 1, lang),
-            "stale": datetime.fromtimestamp(newest).strftime("%d.%m. %H:%M")
-                     if time.time() - newest > STALE_AFTER else None,
+            "stale": influx.stale_note(newest, lang),
         }
