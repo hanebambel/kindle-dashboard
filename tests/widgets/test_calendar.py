@@ -103,6 +103,7 @@ async def test_calendar_agenda_fields_group_events_by_day(tmp_path) -> None:
     fake_cal = MagicMock()
     fake_cal.search.return_value = [
         vevent("Dentist", datetime(2026, 12, 21, 9, 0)),          # tomorrow, local time
+        vevent("Holidays", date(2026, 12, 18)),                   # started two days ago, still running
         vevent("Bins", date(2026, 12, 20)),                       # today, all day
         vevent("Parents' evening", datetime(2026, 12, 20, 18, 30)),
         vevent("Museum", datetime(2027, 1, 16, 15, 0)),
@@ -112,12 +113,13 @@ async def test_calendar_agenda_fields_group_events_by_day(tmp_path) -> None:
     with freeze_time("2026-12-20 08:00:00"), \
          patch("app.widgets.calendar.caldav.DAVClient", return_value=fake_client):
         ctx = await ICloudCalendarWidget(secrets=SecretsStore(tmp_path / "s.json")).fetch({
-            "username": "u", "password": "p", "calendar_name": "C", "max_events": 5, "lang": "de",
+            "username": "u", "password": "p", "calendar_name": "C", "max_events": 6, "lang": "de",
         })
     rows = [(e["summary"], e["day_number"], e["day_name"], e["time"], e["relative"], e["today"], e["new_day"])
             for e in ctx["events"]]
     assert rows == [
-        ("Bins", "20", "So · Dez", "", "heute", True, True),
+        ("Holidays", "20", "So · Dez", "", "heute", True, True),   # shown under today, not the 18th
+        ("Bins", "20", "So · Dez", "", "heute", True, False),
         ("Parents' evening", "20", "So · Dez", "18:30 Uhr", "heute", True, False),
         ("Dentist", "21", "Mo · Dez", "09:00 Uhr", "morgen", False, True),
         ("Museum", "16", "Sa · Jan", "15:00 Uhr", "in 27 Tagen", False, True),

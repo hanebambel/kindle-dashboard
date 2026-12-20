@@ -85,7 +85,9 @@ class ICloudCalendarWidget:
         else:
             time_label = ALL_DAY_LABELS[format_name]
 
-        day = start.date() if isinstance(start, datetime) else start
+        # An event that is already running (a trip, school holidays) started in the
+        # past; in the agenda it belongs to today.
+        day = max(start.date() if isinstance(start, datetime) else start, date.today())
         days_ahead = (day - date.today()).days
         today, tomorrow, later = RELATIVE_LABELS[format_name]
         return {
@@ -95,10 +97,10 @@ class ICloudCalendarWidget:
             # For the agenda layout: a date box per day, the event beside it.
             "day": day.isoformat(),
             "day_number": str(day.day),
-            "day_name": f"{weekday} · {MONTH_LABELS[format_name][day.month - 1]}",
+            "day_name": f"{WEEKDAY_LABELS[format_name][day.weekday()]} · {MONTH_LABELS[format_name][day.month - 1]}",
             "time": time_label if isinstance(start, datetime) else "",
-            "relative": today if days_ahead <= 0 else tomorrow if days_ahead == 1 else later.format(days_ahead),
-            "today": days_ahead <= 0,
+            "relative": today if days_ahead == 0 else tomorrow if days_ahead == 1 else later.format(days_ahead),
+            "today": days_ahead == 0,
         }
 
     def _iter_vevents(self, event: Any) -> list[Any]:
