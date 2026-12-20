@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta
 from typing import Any
 
 from app.widgets import influx
@@ -16,14 +17,41 @@ MEASUREMENTS = {
     "hot_water": "lambda_bw_temp",            # °C
     "outside": "lambda_aussentemperatur",     # °C
 }
+# Electricity price in EUR/kWh, read as the latest value of this measurement.
+# Without it the tile shows kWh only.
+PRICE_MEASUREMENT = "strompreis_wp"
+
 LABELS = {
     "en": {"title": "Heat pump", "heat": "Heat kW", "power": "Power kW", "buffer": "Buffer top/bottom",
-           "hot_water": "Hot water", "outside": "Outside"},
+           "hot_water": "Hot water", "outside": "Outside",
+           "today": "Today", "yesterday": "Yesterday"},
     "de": {"title": "Wärmepumpe", "heat": "Wärme kW", "power": "Strom kW", "buffer": "Puffer oben/unten",
-           "hot_water": "Warmwasser", "outside": "Außen"},
+           "hot_water": "Warmwasser", "outside": "Außen",
+           "today": "Heute", "yesterday": "Gestern"},
 }
 
 _QUERY = 'SELECT last("value") FROM ' + ",".join(f'"{m}"' for m in MEASUREMENTS.values())
+
+
+def _day_bounds(now: datetime) -> tuple[int, int, int]:
+    """Epoch seconds of local midnight yesterday, today and tomorrow."""
+    today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    # Via the calendar date, so a day with a DST switch is 23 or 25 hours long.
+    return tuple(  # type: ignore[return-value]
+        int(datetime.combine(today.date() + timedelta(days=d), today.time()).timestamp()) for d in (-1, 0, 1)
+    )
+
+
+def _energy_query(start: int, end: int) -> str:
+    """Daily consumption as the time integral of the electrical power, in Wh.
+    The pump's own energy counter is only logged in whole-kWh steps, so it is
+    too coarse and lags; over a week the two agree within about 1 %."""
+    return (f'SELECT integral("value", 1h) FROM "{MEASUREMENTS["power_in"]}" '
+            f"WHERE time >= {start}s AND time < {end}s")
+
+
+def _kwh(series: list[dict[str, Any]]) -> float | None:
+    return series[0]["values"][0][1] / 1000 if series else None
 
 
 def _cop_plausible(cop: float | None) -> bool:
@@ -48,8 +76,11 @@ class HeatpumpWidget:
     }
 
     async def fetch(self, cfg: dict[str, Any]) -> dict[str, Any]:
-        (series,) = await influx.query(
-            cfg.get("base_url", "http://localhost:8086"), cfg.get("database", "iobroker"), _QUERY
+        yesterday, today, tomorrow = _day_bounds(datetime.now())
+        series, today_wh, yesterday_wh, price_series = await influx.query(
+            cfg.get("base_url", "http://localhost:8086"), cfg.get("database", "iobroker"),
+            "; ".join([_QUERY, _energy_query(today, tomorrow), _energy_query(yesterday, today),
+                       f'SELECT last("value") FROM "{PRICE_MEASUREMENT}"']),
         )
         # One series per measurement that has data: values == [[epoch, last]].
         last = {s["name"]: s["values"][0] for s in series}
@@ -59,6 +90,11 @@ class HeatpumpWidget:
         newest = max(ts for ts, _ in last.values())
         lang = cfg.get("lang", "en")
         labels = LABELS.get(lang, LABELS["en"])
+        price = price_series[0]["values"][0][1] if price_series else None
+
+        def energy(kwh: float | None) -> dict[str, str | None]:
+            return {"kwh": influx.fmt(kwh, 1, lang),
+                    "cost": influx.fmt(kwh * price, 2, lang) if kwh is not None and price else None}
 
         return {
             "title": cfg.get("title") or labels["title"],
@@ -71,4 +107,7 @@ class HeatpumpWidget:
             "hot_water": influx.fmt(v["hot_water"], 0, lang),
             "outside": influx.fmt(v["outside"], 1, lang),
             "stale": influx.stale_note(newest, lang),
+            # No reading yet today (just after midnight) is zero, not unknown.
+            "today": energy(_kwh(today_wh) or 0.0),
+            "yesterday": energy(_kwh(yesterday_wh)),
         }

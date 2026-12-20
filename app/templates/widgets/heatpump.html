@@ -10,4 +10,8 @@
     <div class="hp-stat"><div class="hp-value">{{ hot_water }}°</div><div class="hp-label">{{ labels.hot_water }}</div></div>
     <div class="hp-stat"><div class="hp-value">{{ outside }}°</div><div class="hp-label">{{ labels.outside }}</div></div>
   </div>
+  <div class="hp-row hp-temps hp-energy">
+    <div class="hp-stat"><div class="hp-value">{{ today.kwh }} kWh</div><div class="hp-label">{{ labels.today }}{% if today.cost %} · {{ today.cost }} €{% endif %}</div></div>
+    <div class="hp-stat"><div class="hp-value">{{ yesterday.kwh }} kWh</div><div class="hp-label">{{ labels.yesterday }}{% if yesterday.cost %} · {{ yesterday.cost }} €{% endif %}</div></div>
+  </div>
 </div>

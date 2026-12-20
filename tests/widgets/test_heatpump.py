@@ -1,21 +1,35 @@
 import re
 import time
+from datetime import datetime
 
 import pytest
 import respx
 from httpx import Response
 
 from app.widgets.base import WidgetError
-from app.widgets.heatpump import STALE_AFTER, HeatpumpWidget
+from app.widgets.heatpump import STALE_AFTER, HeatpumpWidget, _day_bounds
 
 CFG = {"base_url": "http://influx:8086", "database": "iobroker", "lang": "de"}
 
 
-def _series(values: dict[str, float], ts: float) -> dict:
-    return {"results": [{"statement_id": 0, "series": [
-        {"name": name, "columns": ["time", "last"], "values": [[int(ts), val]]}
-        for name, val in values.items()
-    ]}]}
+def _series(values: dict[str, float], ts: float, today_wh: float | None = 10160.0,
+            yesterday_wh: float | None = 17120.0, price: float | None = 0.32) -> dict:
+    """The four statements the widget sends: latest values, today's and
+    yesterday's energy integral (Wh), electricity price. None = no series."""
+    def one(name: str, column: str, value: float | None) -> dict:
+        if value is None:
+            return {}
+        return {"series": [{"name": name, "columns": ["time", column], "values": [[0, value]]}]}
+
+    return {"results": [
+        {"statement_id": 0, "series": [
+            {"name": name, "columns": ["time", "last"], "values": [[int(ts), val]]}
+            for name, val in values.items()
+        ]},
+        {"statement_id": 1, **one("lambda_power_in", "integral", today_wh)},
+        {"statement_id": 2, **one("lambda_power_in", "integral", yesterday_wh)},
+        {"statement_id": 3, **one("strompreis_wp", "last", price)},
+    ]}
 
 
 FULL = {
@@ -36,12 +50,22 @@ async def test_heatpump_fetch_formats_values() -> None:
         "power_out": "4,7", "power_in": "0,73", "cop": "6,4",
         "buffer_top": "36", "buffer_bottom": "28", "hot_water": "50", "outside": "6,5",
         "stale": None,
+        "today": {"kwh": "10,2", "cost": "3,25"},       # 10.16 kWh x 0.32
+        "yesterday": {"kwh": "17,1", "cost": "5,48"},   # 17.12 kWh x 0.32
     }
     params = route.calls.last.request.url.params
     assert params["db"] == "iobroker"
     assert params["epoch"] == "s"
     assert params["q"].startswith('SELECT last("value") FROM "lambda_power_out",')
     assert '"lambda_aussentemperatur"' in params["q"]
+    # Then today's and yesterday's energy between local midnights, and the price.
+    yesterday, today, tomorrow = _day_bounds(datetime.now())
+    statements = params["q"].split("; ")
+    assert statements[1:] == [
+        f'SELECT integral("value", 1h) FROM "lambda_power_in" WHERE time >= {today}s AND time < {tomorrow}s',
+        f'SELECT integral("value", 1h) FROM "lambda_power_in" WHERE time >= {yesterday}s AND time < {today}s',
+        'SELECT last("value") FROM "strompreis_wp"',
+    ]
 
 
 @pytest.mark.asyncio
@@ -66,6 +90,26 @@ async def test_heatpump_defrost_shows_negative_power_but_no_startup_cop_spike() 
 
 
 @pytest.mark.asyncio
+async def test_heatpump_energy_without_price_or_readings() -> None:
+    # Just after midnight: nothing logged today yet. No price measurement, no yesterday.
+    body = _series(FULL, time.time(), today_wh=None, yesterday_wh=None, price=None)
+    with respx.mock(base_url="http://influx:8086") as mock:
+        mock.get("/query").mock(return_value=Response(200, json=body))
+        ctx = await HeatpumpWidget().fetch(CFG)
+    assert ctx["today"] == {"kwh": "0,0", "cost": None}
+    assert ctx["yesterday"] == {"kwh": "–", "cost": None}
+
+
+def test_day_bounds_are_local_midnights_around_now() -> None:
+    now = datetime(2026, 12, 20, 15, 30)
+    yesterday, today, tomorrow = _day_bounds(now)
+    assert today == int(datetime(2026, 12, 20).timestamp())
+    assert today <= now.timestamp() < tomorrow
+    # 24 h apart, or 23/25 on a day the clocks change in the machine's time zone.
+    assert {(today - yesterday) // 3600, (tomorrow - today) // 3600} <= {23, 24, 25}
+
+
+@pytest.mark.asyncio
 async def test_heatpump_marks_old_data_as_stale() -> None:
     old = time.time() - STALE_AFTER - 60
     with respx.mock(base_url="http://influx:8086") as mock:
@@ -78,7 +122,7 @@ async def test_heatpump_marks_old_data_as_stale() -> None:
 @pytest.mark.parametrize("response", [
     Response(500),
     Response(200, json={"results": [{"statement_id": 0, "error": "database not found: nope"}]}),
-    Response(200, json={"results": [{"statement_id": 0}]}),  # no series at all
+    Response(200, json={"results": [{"statement_id": i} for i in range(4)]}),  # no series at all
     Response(200, text="not json"),
 ])
 async def test_heatpump_fetch_raises_widget_error(response: Response) -> None:

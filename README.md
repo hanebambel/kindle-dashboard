@@ -25,7 +25,9 @@ dithering (per dashboard: `"dither": "gray16"` (default), `"fs"` for pure black/
 - **grafana** — panel image via Grafana's render API (needs a service-account token)
 - **calendar** — upcoming events from an iCloud calendar via CalDAV
 - **heatpump** — current heat-pump values (thermal/electrical power, COP, buffer, hot water,
-  outside temperature) from an InfluxDB 1.x that ioBroker logs to; no token needed.
+  outside temperature) plus today's and yesterday's consumption and cost, from an InfluxDB 1.x
+  that ioBroker logs to; no token needed. Consumption is the time integral of the electrical
+  power; the price per kWh is the latest value of the `strompreis_wp` measurement.
   Measurement names are set in `MEASUREMENTS` in [`app/widgets/heatpump.py`](app/widgets/heatpump.py)
 - **graph** — line chart of one InfluxDB 1.x measurement over the last hours (default 24),
   with the current value; drawn as plain SVG, so it stays crisp in black/white mode
