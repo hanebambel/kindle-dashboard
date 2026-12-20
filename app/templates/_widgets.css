@@ -21,6 +21,15 @@
 .widget-iobroker { text-align: center; }
 .iobroker-label { font-size: calc(14px * var(--font-scale)); }
 .iobroker-value { font-size: calc(40px * var(--font-scale)); font-weight: 700; }
+.widget-heatpump { display: flex; flex-direction: column; justify-content: space-between; }
+.hp-title { font-size: calc(14px * var(--font-scale)); font-weight: 700; }
+.hp-stale { font-weight: 400; }
+.hp-row { display: flex; align-items: flex-start; }
+.hp-temps { border-top: var(--divider); padding-top: calc(6px * var(--font-scale)); }
+.hp-stat { flex: 1; text-align: center; }
+.hp-value { font-weight: 700; line-height: 1.1; white-space: nowrap; font-size: calc(24px * var(--font-scale)); }
+.hp-main .hp-value { font-size: calc(36px * var(--font-scale)); }
+.hp-label { font-size: calc(13px * var(--font-scale)); }
 .widget.widget-grafana { padding: 0; }
 .widget-grafana { display: flex; align-items: stretch; justify-content: stretch; }
 .widget-grafana img { display: block; }

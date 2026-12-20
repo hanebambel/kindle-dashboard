@@ -3,6 +3,7 @@ from app.widgets.base import Widget, WidgetError
 from app.widgets.calendar import ICloudCalendarWidget
 from app.widgets.clock import ClockWidget
 from app.widgets.grafana import GrafanaPanelWidget
+from app.widgets.heatpump import HeatpumpWidget
 from app.widgets.iobroker import IobrokerStateWidget
 from app.widgets.weather import WeatherWidget
 
@@ -11,6 +12,7 @@ REGISTRY: dict[str, type[Widget]] = {
     WeatherWidget.type: WeatherWidget,
     IobrokerStateWidget.type: IobrokerStateWidget,
     GrafanaPanelWidget.type: GrafanaPanelWidget,
+    HeatpumpWidget.type: HeatpumpWidget,
     ICloudCalendarWidget.type: ICloudCalendarWidget,
 }
 

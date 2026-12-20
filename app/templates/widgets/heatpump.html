@@ -1,0 +1,13 @@
+<div class="widget widget-heatpump">
+  <div class="hp-title">{{ title }}{% if stale %} <span class="hp-stale">&#9888; Stand {{ stale }}</span>{% endif %}</div>
+  <div class="hp-row hp-main">
+    <div class="hp-stat"><div class="hp-value">{{ power_out }}</div><div class="hp-label">Wärme kW</div></div>
+    <div class="hp-stat"><div class="hp-value">{{ power_in }}</div><div class="hp-label">Strom kW</div></div>
+    <div class="hp-stat"><div class="hp-value">{{ cop }}</div><div class="hp-label">COP</div></div>
+  </div>
+  <div class="hp-row hp-temps">
+    <div class="hp-stat"><div class="hp-value">{{ buffer_top }}°/{{ buffer_bottom }}°</div><div class="hp-label">Puffer oben/unten</div></div>
+    <div class="hp-stat"><div class="hp-value">{{ hot_water }}°</div><div class="hp-label">Warmwasser</div></div>
+    <div class="hp-stat"><div class="hp-value">{{ outside }}°</div><div class="hp-label">Außen</div></div>
+  </div>
+</div>

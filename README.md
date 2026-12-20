@@ -24,6 +24,9 @@ dithering (per dashboard: `"dither": "gray16"` (default), `"fs"` for pure black/
 - **iobroker** — single state value via [simple-api](https://github.com/ioBroker/ioBroker.simple-api)
 - **grafana** — panel image via Grafana's render API (needs a service-account token)
 - **calendar** — upcoming events from an iCloud calendar via CalDAV
+- **heatpump** — current heat-pump values (thermal/electrical power, COP, buffer, hot water,
+  outside temperature) from an InfluxDB 1.x that ioBroker logs to; no token needed.
+  Measurement names are set in `MEASUREMENTS` in [`app/widgets/heatpump.py`](app/widgets/heatpump.py)
 
 Adding a new widget is a few small files. See
 [`.claude/skills/create-widget/SKILL.md`](.claude/skills/create-widget/SKILL.md)
@@ -205,7 +208,7 @@ Multiple dashboards are supported — just create more (`morning`, `evening`,
 🔒 = requires `KD_EDITOR_PASSWORD` when set.
 
 Widget data is cached per widget config for the widget's `cache_ttl` (clock 0s,
-iobroker 30s, grafana 2 min, calendar 5 min, weather 10 min), so the Kindle's
+iobroker 30s, heatpump 1 min, grafana 2 min, calendar 5 min, weather 10 min), so the Kindle's
 poll doesn't hit every upstream API each minute.
 
 If a render fails, `/dash/<name>.png` still returns a valid PNG (200) showing
