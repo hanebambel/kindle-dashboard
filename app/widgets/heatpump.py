@@ -30,6 +30,13 @@ def _de(value: float | None, digits: int) -> str:
     return "–" if value is None else f"{value:.{digits}f}".replace(".", ",")
 
 
+def _cop_plausible(cop: float | None) -> bool:
+    # The adapter reports 0 while the compressor is off and spikes (30+) for a
+    # moment at start-up; neither is a COP worth showing.
+    # ponytail: fixed 0..10 window; derive it from power_in/power_out if it misfires.
+    return cop is not None and 0 < cop <= 10
+
+
 class HeatpumpWidget:
     type = "heatpump"
     template = "widgets/heatpump.html"
@@ -69,8 +76,7 @@ class HeatpumpWidget:
             "title": cfg.get("title", "Wärmepumpe"),
             "power_out": _de(v["power_out"], 1),
             "power_in": _de(v["power_in"] / 1000 if v["power_in"] is not None else None, 2),
-            # The adapter reports COP 0 while the compressor is off.
-            "cop": _de(v["cop"] or None, 1),
+            "cop": _de(v["cop"] if _cop_plausible(v["cop"]) else None, 1),
             "buffer_top": _de(v["buffer_top"], 0),
             "buffer_bottom": _de(v["buffer_bottom"], 0),
             "hot_water": _de(v["hot_water"], 0),

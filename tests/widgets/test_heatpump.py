@@ -55,6 +55,16 @@ async def test_heatpump_missing_measurement_and_idle_cop_show_dash() -> None:
 
 
 @pytest.mark.asyncio
+async def test_heatpump_defrost_shows_negative_power_but_no_startup_cop_spike() -> None:
+    values = FULL | {"lambda_power_out": -16.6, "lambda_cop": 36.87}
+    with respx.mock(base_url="http://influx:8086") as mock:
+        mock.get("/query").mock(return_value=Response(200, json=_series(values, time.time())))
+        ctx = await HeatpumpWidget().fetch(CFG)
+    assert ctx["power_out"] == "-16,6"
+    assert ctx["cop"] == "–"
+
+
+@pytest.mark.asyncio
 async def test_heatpump_marks_old_data_as_stale() -> None:
     old = time.time() - STALE_AFTER - 60
     with respx.mock(base_url="http://influx:8086") as mock:

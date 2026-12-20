@@ -161,6 +161,18 @@ async def test_fonts_are_loaded_once_not_per_render(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
+@freeze_time("2026-05-20 09:00:00")
+async def test_render_survives_font_temp_folder_cleanup() -> None:
+    import shutil
+
+    from app import render
+
+    before = await render_dashboard_png(CLOCK_DASHBOARD)
+    shutil.rmtree(render._font_config._folder)
+    assert await render_dashboard_png(CLOCK_DASHBOARD) == before
+
+
+@pytest.mark.asyncio
 async def test_unconfigured_widget_names_missing_fields() -> None:
     dash = {**CLOCK_DASHBOARD, "widgets": [
         {"id": "w1", "type": "iobroker", "pos": {"x": 0, "y": 0, "w": 6, "h": 4}, "config": {}},

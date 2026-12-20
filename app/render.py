@@ -112,15 +112,26 @@ _GRAY16.putpalette([v for i in range(16) for v in (i * 17,) * 3])
 
 # One FontConfiguration for the process: it skips @font-face files it has
 # already loaded. A fresh one per render re-decompresses every bundled WOFF2 in
-# pure Python, which was most of the render time on a Pi. Renders run in worker
-# threads, hence the lock (they are CPU-bound, so serializing costs nothing).
-_FONT_CONFIG = FontConfiguration()
+# pure Python (over half the render time measured on a Mac). Renders run in
+# worker threads, hence the lock (they are CPU-bound, so serializing costs nothing).
+_font_config = FontConfiguration()
 _RENDER_LOCK = threading.Lock()
+
+
+def _write_pdf(html: str) -> bytes:
+    global _font_config
+    try:
+        return HTML(string=html).write_pdf(font_config=_font_config)
+    except OSError:
+        # The config keeps its decoded fonts in a temp folder. If the OS cleaned
+        # that up, every render would fail until restart: start over once.
+        _font_config = FontConfiguration()
+        return HTML(string=html).write_pdf(font_config=_font_config)
 
 
 def _html_to_gray_png(html: str, width: int, height: int, dither: str) -> bytes:
     with _RENDER_LOCK:
-        pdf = pdfium.PdfDocument(HTML(string=html).write_pdf(font_config=_FONT_CONFIG))
+        pdf = pdfium.PdfDocument(_write_pdf(html))
     # WeasyPrint lays out at 96 CSS px/inch; PDF points are 1/72 inch.
     img = pdf[0].render(scale=96 / 72).to_pil().convert("L")
     if img.size != (width, height):
