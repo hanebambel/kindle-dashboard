@@ -14,14 +14,15 @@ type Client struct {
 	ServerURL string
 	Dashboard string
 	DeviceID  string
-	HTTP      *http.Client // optional; defaults to a 10s-timeout client
+	HTTP      *http.Client // optional; defaults to a 30s-timeout client
 }
 
 func (c *Client) http() *http.Client {
 	if c.HTTP != nil {
 		return c.HTTP
 	}
-	return &http.Client{Timeout: 10 * time.Second}
+	// A Pi needs several seconds per render; 10s was shorter than the render itself.
+	return &http.Client{Timeout: 30 * time.Second}
 }
 
 func (c *Client) FetchDashboard() ([]byte, error) {

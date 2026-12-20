@@ -4,6 +4,7 @@ the PDF hop.)"""
 import asyncio
 import io
 import json
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -12,9 +13,10 @@ import pypdfium2 as pdfium
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from PIL import Image
 from weasyprint import HTML
+from weasyprint.text.fonts import FontConfiguration
 
 from app import theme as theme_mod
-from app.widgets import get_widget
+from app.widgets import WidgetError, get_widget
 from app.zones import BACK_STRIP_HEIGHT
 
 
@@ -40,7 +42,15 @@ def _resolve_theme(dashboard: dict[str, Any]) -> dict[str, Any]:
 async def _fetch_ctx(widget_cfg: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     """Return (template, ctx) for a widget, reusing a fresh cached ctx. Raises on failure."""
     widget = get_widget(widget_cfg["type"])
-    cfg = widget_cfg.get("config", {})
+    # Schema defaults apply here too, not just in the editor form, so a widget
+    # that was never opened in the editor still gets them.
+    props = widget.config_schema.get("properties", {})
+    cfg = {**{k: p["default"] for k, p in props.items() if "default" in p},
+           **widget_cfg.get("config", {})}
+    missing = [props.get(k, {}).get("title", k)
+               for k in widget.config_schema.get("required", []) if cfg.get(k) in (None, "")]
+    if missing:
+        raise WidgetError(f"not configured: {', '.join(missing)}")
     ttl = getattr(widget, "cache_ttl", 0)
     key = (widget_cfg["type"], json.dumps(cfg, sort_keys=True))
     hit = _cache.get(key)
@@ -100,8 +110,17 @@ _GRAY16 = Image.new("P", (1, 1))
 _GRAY16.putpalette([v for i in range(16) for v in (i * 17,) * 3])
 
 
+# One FontConfiguration for the process: it skips @font-face files it has
+# already loaded. A fresh one per render re-decompresses every bundled WOFF2 in
+# pure Python, which was most of the render time on a Pi. Renders run in worker
+# threads, hence the lock (they are CPU-bound, so serializing costs nothing).
+_FONT_CONFIG = FontConfiguration()
+_RENDER_LOCK = threading.Lock()
+
+
 def _html_to_gray_png(html: str, width: int, height: int, dither: str) -> bytes:
-    pdf = pdfium.PdfDocument(HTML(string=html).write_pdf())
+    with _RENDER_LOCK:
+        pdf = pdfium.PdfDocument(HTML(string=html).write_pdf(font_config=_FONT_CONFIG))
     # WeasyPrint lays out at 96 CSS px/inch; PDF points are 1/72 inch.
     img = pdf[0].render(scale=96 / 72).to_pil().convert("L")
     if img.size != (width, height):

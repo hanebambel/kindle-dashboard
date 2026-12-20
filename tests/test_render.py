@@ -146,3 +146,43 @@ def test_gray16_snaps_to_sixteen_kindle_levels() -> None:
     assert len(levels) > 8  # a gradient really uses the intermediate greys
     white = _html_to_gray_png('<html><body style="margin:0"></body></html>', 758, 1024, "gray16")
     assert Image.open(io.BytesIO(white)).getcolors() == [(758 * 1024, 255)]
+
+
+@pytest.mark.asyncio
+async def test_fonts_are_loaded_once_not_per_render(monkeypatch) -> None:
+    from weasyprint.text import fonts
+
+    await render_dashboard_png(CLOCK_DASHBOARD)  # warm-up loads the bundled fonts
+    calls = []
+    real = fonts.woff2.decompress
+    monkeypatch.setattr(fonts.woff2, "decompress", lambda *a, **k: (calls.append(1), real(*a, **k))[1])
+    await render_dashboard_png(CLOCK_DASHBOARD)
+    assert calls == []
+
+
+@pytest.mark.asyncio
+async def test_unconfigured_widget_names_missing_fields() -> None:
+    dash = {**CLOCK_DASHBOARD, "widgets": [
+        {"id": "w1", "type": "iobroker", "pos": {"x": 0, "y": 0, "w": 6, "h": 4}, "config": {}},
+    ]}
+    html = await render_dashboard_html(dash)
+    assert "not configured: State ID, Label" in html
+
+
+@pytest.mark.asyncio
+async def test_schema_defaults_reach_fetch(monkeypatch) -> None:
+    from app.widgets.iobroker import IobrokerStateWidget
+
+    seen = {}
+
+    async def fake_fetch(self, cfg):
+        seen.update(cfg)
+        return {"value": "1", "label": cfg["label"], "unit": cfg["unit"]}
+
+    monkeypatch.setattr(IobrokerStateWidget, "fetch", fake_fetch)
+    dash = {**CLOCK_DASHBOARD, "widgets": [
+        {"id": "w1", "type": "iobroker", "pos": {"x": 0, "y": 0, "w": 6, "h": 4},
+         "config": {"state_id": "defaults.test", "label": "X"}},
+    ]}
+    await render_dashboard_html(dash)
+    assert seen["base_url"] == "http://localhost:8087"
