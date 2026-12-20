@@ -15,6 +15,14 @@ WEEKDAY_LABELS = {
 }
 HEADERS = {"default": "Upcoming", "german": "Termine"}
 EMPTY_LABELS = {"default": "No events", "german": "Keine Termine"}
+MONTH_LABELS = {
+    "default": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    "german": ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"],
+}
+RELATIVE_LABELS = {  # today, tomorrow, in N days
+    "default": ("today", "tomorrow", "in {} days"),
+    "german": ("heute", "morgen", "in {} Tagen"),
+}
 ALL_DAY_LABELS = {
     "default": "all day",
     "german": "ganztags",
@@ -64,7 +72,10 @@ class ICloudCalendarWidget:
             return "german"
         return "default"
 
-    def _format_event_start(self, start: date | datetime, format_name: str) -> dict[str, str]:
+    def _format_event_start(self, start: date | datetime, format_name: str) -> dict[str, Any]:
+        if isinstance(start, datetime) and start.tzinfo is not None:
+            # Servers may hand back expanded events in UTC; a wall display shows local time.
+            start = start.astimezone()
         weekday = WEEKDAY_LABELS[format_name][start.weekday()]
         date_label = f"{weekday} {start.day:02d}.{start.month:02d}."
 
@@ -74,10 +85,20 @@ class ICloudCalendarWidget:
         else:
             time_label = ALL_DAY_LABELS[format_name]
 
+        day = start.date() if isinstance(start, datetime) else start
+        days_ahead = (day - date.today()).days
+        today, tomorrow, later = RELATIVE_LABELS[format_name]
         return {
             "date_label": date_label,
             "time_label": time_label,
             "when": f"{date_label} {time_label}",
+            # For the agenda layout: a date box per day, the event beside it.
+            "day": day.isoformat(),
+            "day_number": str(day.day),
+            "day_name": f"{weekday} · {MONTH_LABELS[format_name][day.month - 1]}",
+            "time": time_label if isinstance(start, datetime) else "",
+            "relative": today if days_ahead <= 0 else tomorrow if days_ahead == 1 else later.format(days_ahead),
+            "today": days_ahead <= 0,
         }
 
     def _iter_vevents(self, event: Any) -> list[Any]:
@@ -151,8 +172,11 @@ class ICloudCalendarWidget:
                     "sort": start,
                 })
         parsed.sort(key=lambda e: _sort_key(e["sort"]))
+        previous_day = None
         for e in parsed:
             e.pop("sort")
+            # Only the first event of a day carries the date box.
+            e["new_day"], previous_day = e["day"] != previous_day, e["day"]
         return {
             "events": parsed[:max_events],
             "header": HEADERS[date_time_format],

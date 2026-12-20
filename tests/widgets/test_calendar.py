@@ -41,7 +41,8 @@ async def test_calendar_fetch_returns_upcoming_events(tmp_path) -> None:
     assert len(ctx["events"]) == 2
     assert ctx["events"][0]["summary"] == "Standup"
     assert ctx["events"][0]["date_label"] == "Wed 20.05."
-    assert ctx["events"][0]["time_label"] == "10:00"
+    # Times are shown in the display's local time zone, whatever zone the server sent.
+    assert ctx["events"][0]["time_label"] == (now + timedelta(hours=1)).astimezone().strftime("%H:%M")
     assert ctx["header"] == "Upcoming"
 
 
@@ -75,7 +76,7 @@ async def test_calendar_fetch_supports_german_date_time_format(tmp_path) -> None
         })
 
     assert ctx["events"][0]["date_label"] == "Mi 20.05."
-    assert ctx["events"][0]["time_label"] == "11:00 Uhr"
+    assert ctx["events"][0]["time_label"] == (now + timedelta(hours=2)).astimezone().strftime("%H:%M Uhr")
     assert ctx["header"] == "Termine"
 
 
@@ -88,6 +89,39 @@ async def test_calendar_fetch_raises_on_connection_error(tmp_path) -> None:
             await widget.fetch({
                 "username": "u", "password": "p", "calendar_name": "C", "max_events": 5,
             })
+
+
+@pytest.mark.asyncio
+async def test_calendar_agenda_fields_group_events_by_day(tmp_path) -> None:
+    from datetime import date
+
+    def vevent(summary, start):
+        inst = MagicMock(); inst.summary.value = summary; inst.dtstart.value = start
+        ev = MagicMock(); ev.icalendar_instance.vevent_list = [inst]
+        return ev
+
+    fake_cal = MagicMock()
+    fake_cal.search.return_value = [
+        vevent("Dentist", datetime(2026, 12, 21, 9, 0)),          # tomorrow, local time
+        vevent("Bins", date(2026, 12, 20)),                       # today, all day
+        vevent("Parents' evening", datetime(2026, 12, 20, 18, 30)),
+        vevent("Museum", datetime(2027, 1, 16, 15, 0)),
+    ]
+    fake_client = MagicMock()
+    fake_client.principal.return_value.calendar.return_value = fake_cal
+    with freeze_time("2026-12-20 08:00:00"), \
+         patch("app.widgets.calendar.caldav.DAVClient", return_value=fake_client):
+        ctx = await ICloudCalendarWidget(secrets=SecretsStore(tmp_path / "s.json")).fetch({
+            "username": "u", "password": "p", "calendar_name": "C", "max_events": 5, "lang": "de",
+        })
+    rows = [(e["summary"], e["day_number"], e["day_name"], e["time"], e["relative"], e["today"], e["new_day"])
+            for e in ctx["events"]]
+    assert rows == [
+        ("Bins", "20", "So · Dez", "", "heute", True, True),
+        ("Parents' evening", "20", "So · Dez", "18:30 Uhr", "heute", True, False),
+        ("Dentist", "21", "Mo · Dez", "09:00 Uhr", "morgen", False, True),
+        ("Museum", "16", "Sa · Jan", "15:00 Uhr", "in 27 Tagen", False, True),
+    ]
 
 
 def test_calendar_metadata() -> None:

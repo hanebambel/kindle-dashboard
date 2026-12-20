@@ -48,13 +48,20 @@
 .widget.widget-grafana { padding: 0; }
 .widget-grafana { display: flex; align-items: stretch; justify-content: stretch; }
 .widget-grafana img { display: block; }
-.widget-calendar { font-size: calc(14px * var(--font-scale)); }
-.calendar-header { font-weight: 700; margin-bottom: 4px; }
-.calendar-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.calendar-table tr { border-bottom: var(--divider); }
-.calendar-table td { padding: 4px 0; vertical-align: top; }
-.cal-when { width: 38%; padding-right: 10px; font-weight: 700; }
-.cal-date, .cal-time { display: block; }
-.cal-time { font-weight: 400; opacity: 0.8; }
-.cal-summary { overflow-wrap: anywhere; }
-.cal-empty { opacity: 0.7; }
+/* Agenda: one date box per day on the left, its events beside it. */
+.calendar-header { font-size: calc(14px * var(--font-scale)); font-weight: 700; margin-bottom: calc(2px * var(--font-scale)); }
+.calendar-table { width: 100%; border-collapse: collapse; }
+.calendar-table td { padding: calc(3px * var(--font-scale)) 0; vertical-align: middle; }
+.calendar-table tr.cal-new-day td { border-top: var(--divider); }
+.calendar-table tr:first-child td { border-top: none; }
+.cal-day { width: calc(62px * var(--font-scale)); }
+.cal-daybox { width: calc(52px * var(--font-scale)); padding: calc(2px * var(--font-scale)) 0;
+              border: 1px solid #000; text-align: center; }
+.cal-daynum { font-size: calc(20px * var(--font-scale)); font-weight: 700; line-height: 1; }
+.cal-dayname { font-size: calc(10px * var(--font-scale)); line-height: 1.2; white-space: nowrap; }
+.cal-today { background: #000; color: #fff; }
+.cal-summary { font-size: calc(16px * var(--font-scale)); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.cal-time { font-size: calc(12px * var(--font-scale)); line-height: 1.2; }
+.cal-relative { width: calc(86px * var(--font-scale)); text-align: right; white-space: nowrap;
+                font-size: calc(12px * var(--font-scale)); }
+.cal-empty { font-size: calc(14px * var(--font-scale)); }
