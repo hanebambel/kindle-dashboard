@@ -53,3 +53,39 @@ func TestStalled(t *testing.T) {
 		t.Fatalf("after sleep: %v", got)
 	}
 }
+
+func TestStatusBarHidesOnlyOnFirmwareBefore565(t *testing.T) {
+	for pretty, want := range map[string]bool{
+		"Kindle 5.6.1.1 (2689890035)\n": true,
+		"Kindle 5.3.9 (2001230046)":     true,
+		"Kindle 5.6.5 (2700000000)":     false,
+		"Kindle 5.12.2.2 (3600000000)":  false,
+		"Kindle 5.16 (1)":               false,
+		"":                              false, // unknown firmware: leave the Kindle alone
+	} {
+		if got := StatusBarHides(pretty); got != want {
+			t.Errorf("%q: got %v", pretty, got)
+		}
+	}
+}
+
+func TestStatusBarAsksTheBarToHideOrShow(t *testing.T) {
+	for show, call := range map[bool]string{false: "hideMe", true: "showMe"} {
+		var got []string
+		run := func(name string, args ...string) (string, error) {
+			got = append([]string{name}, args...)
+			return "", nil
+		}
+		if err := StatusBar(show, run); err != nil {
+			t.Fatal(err)
+		}
+		want := `{"pillowId": "default_status_bar", "function": "nativeBridge.` + call + `();"}`
+		if len(got) != 4 || got[0] != "/usr/bin/lipc-set-prop" || got[1] != "com.lab126.pillow" || got[2] != "interrogatePillow" || got[3] != want {
+			t.Errorf("show=%v: %q", show, got)
+		}
+	}
+	failing := func(string, ...string) (string, error) { return "no pillow", errors.New("exit status 1") }
+	if err := StatusBar(false, failing); err == nil || !strings.Contains(err.Error(), "no pillow") {
+		t.Errorf("got %v", err)
+	}
+}

@@ -67,7 +67,15 @@ when it stops. An awake Kindle empties its battery much faster than a sleeping
 one: keep it on a charger. `keep_awake=0` in the config leaves the Kindle's
 sleep as it is.
 
-The log tells what happened: `keep awake: preventScreenSaver=1` at the start,
+An awake Kindle also redraws its status bar (clock, Wi-Fi, battery) over the
+dashboard whenever one of them changes. On firmware before 5.6.5 (a Paperwhite 1,
+for one) `kindled` asks the bar to hide while it runs and to show again when it
+stops. On later firmware that request is not reliable, so it is not made; there
+the bar still shows through until the next refresh. If `kindled` is killed, the bar stays hidden until the Kindle
+is restarted.
+
+The log tells what happened: `keep awake: preventScreenSaver=1` and
+`firmware "Kindle 5.6.1.1 (...)": status bar hidden=true` at the start,
 and `no poll for 4m46s: the Kindle was asleep or the process was stopped` when
 the dashboard stood still for a while.
 

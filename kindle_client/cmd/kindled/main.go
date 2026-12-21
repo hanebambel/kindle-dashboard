@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -36,17 +37,31 @@ func main() {
 	disp := &kindled.Display{PNGPath: "/tmp/kindled-dash.png"}
 	light := &kindled.Light{Level: cfg.LightLevel}
 
-	// sleepAgain hands the Kindle back as it was: on every way out, or it would
-	// never sleep again after the dashboard has stopped.
-	sleepAgain := func() {}
+	// While the dashboard runs, the Kindle stays awake and keeps its status bar
+	// off the screen. handBack undoes both: on every way out, or the Kindle
+	// would never sleep again and stay without its bar.
+	handBack := func() {}
 	if cfg.KeepAwake {
-		// The answer is logged: it shows whether this Kindle knows the switch.
+		// The answers are logged: they show what this Kindle knows.
 		if got, err := kindled.KeepAwake(true, nil); err != nil {
 			log.Printf("keep awake: %v", err)
 		} else {
 			log.Printf("keep awake: preventScreenSaver=%s", got)
 		}
-		sleepAgain = func() {
+		firmware, _ := os.ReadFile("/etc/prettyversion.txt")
+		hideBar := kindled.StatusBarHides(string(firmware))
+		log.Printf("firmware %q: status bar hidden=%v", strings.TrimSpace(string(firmware)), hideBar)
+		if hideBar {
+			if err := kindled.StatusBar(false, nil); err != nil {
+				log.Printf("%v", err)
+			}
+		}
+		handBack = func() {
+			if hideBar {
+				if err := kindled.StatusBar(true, nil); err != nil {
+					log.Printf("%v", err)
+				}
+			}
 			if _, err := kindled.KeepAwake(false, nil); err != nil {
 				log.Printf("keep awake off: %v", err)
 			}
@@ -66,7 +81,7 @@ func main() {
 			switch {
 			case tap.Quit():
 				log.Printf("held to quit: stopping")
-				sleepAgain()
+				handBack()
 				disp.Close("Dashboard stopped. Start it again from KUAL.")
 				os.Exit(0)
 			case tap.Long():
@@ -128,7 +143,7 @@ func main() {
 		select {
 		case <-sigs:
 			log.Printf("shutdown")
-			sleepAgain()
+			handBack()
 			return
 		case now := <-tick.C:
 			if gap := kindled.Stalled(lastPoll, now, interval); gap > 0 {
