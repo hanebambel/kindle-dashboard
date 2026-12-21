@@ -30,7 +30,7 @@ dithering (per dashboard: `"dither": "gray16"` (default), `"fs"` for pure black/
 - **daylight** — day length of today and the next six days as seven bars, via Open-Meteo, for a
   place set up like the weather tile's (town name or latitude/longitude). The bars are scaled to
   the week's range (at least 10 minutes) and do not start at zero; each carries its value.
-  Reads best at half the dashboard width or more.
+  Under each day's label are its sunrise and sunset times. Reads best at half the dashboard width or more.
 - **iobroker** — single state value via [simple-api](https://github.com/ioBroker/ioBroker.simple-api)
 - **grafana** — panel image via Grafana's render API (needs a service-account token)
 - **calendar** — upcoming events from an iCloud calendar via CalDAV

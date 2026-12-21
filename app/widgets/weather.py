@@ -55,17 +55,23 @@ def _hm(seconds: float) -> tuple[int, int]:
     return divmod(round(seconds / 60), 60)
 
 
-def _sun(sunrise: str | None, sunset: str | None, length: float | None, lang: str) -> dict[str, str] | None:
-    """Today's sunrise, sunset and day length. The API gives the times as
-    local time of the place ('2026-12-21T08:01'). None if there is no such pair:
-    the fields are missing, or the sun does not rise or set that day (the API
-    then sends 00:00 for both)."""
+def _sun_times(sunrise: str | None, sunset: str | None) -> tuple[datetime, datetime] | None:
+    """A day's sunrise and sunset. The API gives them as local time of the place
+    ('2026-12-21T08:01'). None if there is no such pair: the fields are missing,
+    or the sun does not rise or set that day (the API then sends 00:00 for both)."""
     try:
         up, down = datetime.fromisoformat(sunrise), datetime.fromisoformat(sunset)
     except (TypeError, ValueError):
         return None
-    if down <= up:
+    return (up, down) if up < down else None
+
+
+def _sun(sunrise: str | None, sunset: str | None, length: float | None, lang: str) -> dict[str, str] | None:
+    """Today's sunrise, sunset and day length; None without such a pair (see _sun_times)."""
+    times = _sun_times(sunrise, sunset)
+    if times is None:
         return None
+    up, down = times
     # The API's daylight_duration in seconds, as in the daylight chart. The two
     # times are rounded to the minute, so their difference can be a minute off.
     hours, minutes = _hm(length if length is not None else (down - up).total_seconds())
@@ -239,7 +245,7 @@ class DaylightWidget:
 
     async def fetch(self, cfg: dict[str, Any]) -> dict[str, Any]:
         lat, lon = await WeatherWidget._resolve_coords(cfg)
-        params = {"latitude": lat, "longitude": lon, "daily": "daylight_duration",
+        params = {"latitude": lat, "longitude": lon, "daily": "daylight_duration,sunrise,sunset",
                   "forecast_days": DAYLIGHT_DAYS, "timezone": "auto"}
         try:
             async with httpx.AsyncClient(base_url="https://api.open-meteo.com", timeout=5.0) as client:
@@ -256,6 +262,11 @@ class DaylightWidget:
             low, high = min(known), max(known)
         except (KeyError, TypeError, ValueError) as exc:
             raise WidgetError(f"daylight: no day lengths in the answer ({exc!r})") from exc
+        # (sunrise, sunset) per day, None where the answer has no valid pair: that
+        # day shows no times, its bar stays. The bars come from daylight_duration.
+        daily = data["daily"]
+        sun = [_sun_times(*pair) for pair in zip(daily.get("sunrise") or [], daily.get("sunset") or [])]
+        sun += [None] * (len(dates) - len(sun))
         lang = cfg.get("lang", "en")
         labels = DAYLIGHT_LABELS.get(lang, DAYLIGHT_LABELS["en"])
         weekdays = WEEKDAY_LABELS["german" if lang == "de" else "default"]
@@ -274,7 +285,8 @@ class DaylightWidget:
                  "height": None if s is None else f"{DAYLIGHT_FLOOR + (100 - DAYLIGHT_FLOOR) * (s - low) / span:.2f}",
                  "value": "–" if s is None else "%d:%02d" % _hm(s),
                  "day": labels["today"] if i == 0 else weekdays[d.weekday()],
+                 "sun": None if times is None else [f"{t:%H:%M}" for t in times],
                  "today": i == 0}
-                for i, (d, s) in enumerate(zip(dates, seconds))
+                for i, (d, s, times) in enumerate(zip(dates, seconds, sun))
             ],
         }
