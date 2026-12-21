@@ -169,6 +169,8 @@ class WeatherWidget:
         daily = data["daily"]
         current_code = current["weather_code"]
         return {
+            # The name as typed in the config; a tile set up by lat/lon alone has none.
+            "place": (cfg.get("location") or "").strip() or None,
             "current_temp": round(current["temperature_2m"]),
             "current_label": _label(current_code, lang),
             "current_icon_svg": _load_icon_svg(_icon_name_for_code(current_code)),

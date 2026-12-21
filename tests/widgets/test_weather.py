@@ -229,8 +229,9 @@ async def test_weather_fetch_uses_location_via_geocoding() -> None:
             return_value=Response(200, json=_FORECAST_FIXTURE)
         )
         widget = WeatherWidget()
-        ctx = await widget.fetch({"location": "Munich", "days": 3})
+        ctx = await widget.fetch({"location": " Munich ", "days": 3})
     assert ctx["current_temp"] == 18
+    assert ctx["place"] == "Munich"  # shown as typed, without the stray blanks
     assert geo_route.call_count == 1
     assert fc_route.call_count == 1
     # The forecast call should have used the geocoded coords.
@@ -331,3 +332,12 @@ async def test_weather_without_sun_times_leaves_the_block_out(sun: dict) -> None
             return_value=Response(200, json={**_FORECAST_FIXTURE, "daily": {**_FORECAST_FIXTURE["daily"], **sun}}))
         ctx = await WeatherWidget().fetch({"lat": 78.2, "lon": 15.6})
     assert ctx["sun"] is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("location", [{}, {"location": ""}, {"location": "  "}, {"location": None}])
+async def test_weather_has_no_place_name_when_set_up_by_coordinates(location: dict) -> None:
+    with respx.mock(base_url="https://api.open-meteo.com") as mock:
+        mock.get("/v1/forecast").mock(return_value=Response(200, json=_FORECAST_FIXTURE))
+        ctx = await WeatherWidget().fetch({**location, "lat": 48.1, "lon": 11.6, "days": 3})
+    assert ctx["place"] is None

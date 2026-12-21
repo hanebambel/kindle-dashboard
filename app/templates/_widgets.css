@@ -11,6 +11,10 @@
 .weather-icon { flex: 0 0 auto; line-height: 0; }
 .weather-icon svg { width: calc(56px * var(--font-scale)); height: calc(56px * var(--font-scale)); }
 .weather-temp { font-size: calc(48px * var(--font-scale)); font-weight: 700; line-height: 1; }
+/* The place name sits beside the temperature, where the line has room. A name wider
+   than the tile continues on a short line below. A long name also widens the text
+   block: in a narrow tile the block then drops below the icon and needs one more row. */
+.weather-place { font-size: calc(18px * var(--font-scale)); line-height: 1.1; }
 .weather-label { font-size: calc(18px * var(--font-scale)); }
 /* Today's sun times fill the right of the top row; where they do not fit (narrow
    tile, zoom view) the row wraps and they go below. */
