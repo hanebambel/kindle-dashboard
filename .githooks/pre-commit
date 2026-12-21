@@ -1,0 +1,17 @@
+#!/bin/sh
+# Refuses a commit whose staged changes contain a secret (rules: .gitleaks.toml).
+# Enable once per clone:  git config core.hooksPath .githooks
+# A git client started from the Dock does not have Homebrew on its PATH.
+PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+if ! command -v gitleaks >/dev/null 2>&1; then
+    echo "pre-commit: gitleaks is not installed, so the commit was not checked for secrets." >&2
+    echo "Install it (macOS: brew install gitleaks, others: https://github.com/gitleaks/gitleaks#installing)." >&2
+    exit 1
+fi
+# --redact: the secret itself is not repeated in the terminal.
+if ! gitleaks git --pre-commit --staged --redact --no-banner --verbose; then
+    echo "pre-commit: commit refused. Take the secret out of the staged changes." >&2
+    echo "False positive in a line: end that line with a '# gitleaks:allow' comment." >&2
+    echo "File refused by its name: that is on purpose, see the rules in .gitleaks.toml." >&2
+    exit 1
+fi

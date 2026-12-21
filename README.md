@@ -235,6 +235,25 @@ the error message and timestamp — the Kindle never sees a 500.
 Tests mock all external HTTP via `respx` and freeze time with `freezegun` —
 no real network calls.
 
+### Secret check before each commit
+
+A pre-commit hook runs [gitleaks](https://github.com/gitleaks/gitleaks) over the staged
+changes and refuses the commit if it finds a secret. Enable it once per clone:
+
+```
+brew install gitleaks                 # or see the gitleaks README for other systems
+git config core.hooksPath .githooks
+```
+
+Besides gitleaks' built-in rules (API tokens, private keys, random-looking strings),
+[`.gitleaks.toml`](.gitleaks.toml) refuses `config/secrets.json` and every dashboard config
+except `example.json` by name, because a password in them need not look like a secret.
+Without gitleaks installed the hook refuses the commit instead of skipping the check.
+For a false positive in a line of code, end that line with `# gitleaks:allow`. A file refused
+by its name has no such switch; if it really must be committed, add an allowlist entry to its
+rule in `.gitleaks.toml`. `git commit --no-verify` skips the hook altogether, so it is a guard
+against accidents, not an enforcement.
+
 ## Layout
 
 ```

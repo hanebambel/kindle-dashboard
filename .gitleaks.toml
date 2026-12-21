@@ -1,0 +1,22 @@
+title = "kindle-dashboard"
+
+# All of gitleaks' built-in rules, plus the two below.
+[extend]
+useDefault = true
+
+# The built-in rules look for known token formats and random-looking strings.
+# An iCloud app password or a short home-network password is neither, so the
+# files that hold them are refused by name. Both are in .gitignore; this
+# catches `git add -f` and a changed .gitignore.
+[[rules]]
+id = "secrets-file"
+description = "config/secrets.json holds the real credentials and must not be committed"
+path = '''(^|/)config/secrets\.json$'''
+
+[[rules]]
+id = "dashboard-config"
+description = "A dashboard config can contain credentials typed into the editor; only example.json is committed"
+path = '''(^|/)config/dashboards/[^/]+\.json$'''
+
+    [[rules.allowlists]]
+    paths = ['''(^|/)config/dashboards/example\.json$''']
