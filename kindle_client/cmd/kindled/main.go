@@ -34,6 +34,7 @@ func main() {
 		DeviceID:  cfg.DeviceID,
 	}
 	disp := &kindled.Display{PNGPath: "/tmp/kindled-dash.png"}
+	light := &kindled.Light{Level: cfg.LightLevel}
 
 	// Initial draw
 	if png, err := client.FetchDashboard(); err == nil {
@@ -87,6 +88,18 @@ func main() {
 				log.Printf("display: %v", err)
 			}
 		case tap := <-taps:
+			// Every touch is logged with its hold time: it tells a press that
+			// was not seen from one that was too short.
+			log.Printf("touch at %d,%d held %d ms", tap.X, tap.Y, tap.Held.Milliseconds())
+			if tap.Long() {
+				// Handled on the Kindle alone: no server, no redraw.
+				if on, err := light.Toggle(); err != nil {
+					log.Printf("light: %v", err)
+				} else {
+					log.Printf("long press: light on=%v", on)
+				}
+				continue
+			}
 			png, err := client.PostTap(tap.X, tap.Y)
 			if err != nil {
 				log.Printf("tap post: %v", err)

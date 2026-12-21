@@ -13,6 +13,7 @@ type Config struct {
 	Dashboard    string
 	DeviceID     string
 	PollInterval int
+	LightLevel   int // front-light brightness a long press switches on, 1-24
 }
 
 func LoadConfig(path string) (Config, error) {
@@ -22,7 +23,7 @@ func LoadConfig(path string) (Config, error) {
 	}
 	defer f.Close()
 
-	c := Config{}
+	c := Config{LightLevel: 10}
 	scan := bufio.NewScanner(f)
 	for scan.Scan() {
 		line := strings.TrimSpace(scan.Text())
@@ -48,6 +49,12 @@ func LoadConfig(path string) (Config, error) {
 				return c, fmt.Errorf("poll_interval not an int: %v", v)
 			}
 			c.PollInterval = n
+		case "light_level":
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 1 || n > 24 {
+				return c, fmt.Errorf("light_level must be 1-24: %v", v)
+			}
+			c.LightLevel = n
 		}
 	}
 	if err := scan.Err(); err != nil {

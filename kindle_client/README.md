@@ -39,8 +39,23 @@ GOTOOLCHAIN=go1.19.13 make build
    ```
 4. Edit `/mnt/us/kindledashboard.conf` on the Kindle (the file you just
    copied is at the root of the USB-visible drive). Set `server_url`,
-   `dashboard`, `device_id`, `poll_interval`.
+   `dashboard`, `device_id`, `poll_interval`. Optional: `light_level` (1-24,
+   default 10), the brightness a long press switches on.
 5. Eject the Kindle. Open KUAL → "Kindle Dashboard" → "Start dashboard".
+
+## Front light
+
+Hold a finger anywhere on the screen for about a second and lift it: the front
+light switches on (to `light_level`) or off. This happens on the Kindle alone,
+without the server. A short tap still goes to the server and zooms the widget.
+
+`kindled` sets the same value as the Kindle's own brightness slider
+(`lipc-set-prop com.lab126.powerd flIntensity`), so the two stay in step.
+
+If it does not work, the log tells where: every touch is logged as
+`touch at X,Y held N ms` (a long press needs 700 ms), each switch as
+`long press: light on=true|false`, and a line starting with `light:` means the
+Kindle refused the command.
 
 ## Logs
 
@@ -69,7 +84,7 @@ exec /mnt/us/extensions/kindledashboard/bin/start.sh
 ## What it does NOT do (v1)
 
 - No tap visual feedback (the new image arriving is the feedback).
-- No multi-touch, swipes, or long-press.
+- No multi-touch or swipes. A long press only switches the front light.
 - Does not stop the native Kindle framework — status bar / notifications
   remain visible. (See `docs/superpowers/specs/2026-05-20-kindle-client-touch-design.md`.)
 - No screen-rotation handling. Portrait orientation assumed.

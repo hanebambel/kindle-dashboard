@@ -8,6 +8,7 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"time"
 )
 
 const (
@@ -15,12 +16,23 @@ const (
 	evKey = 1
 	evAbs = 3
 
+	synReport      = 0
 	btnTouch       = 330
 	absMtPositionX = 53
 	absMtPositionY = 54
 )
 
-type Tap struct{ X, Y int }
+// A touch held at least this long is a long press, not a tap.
+const longPress = 700 * time.Millisecond
+
+// Tap is one finished touch: where the finger was, and for how long.
+type Tap struct {
+	X, Y int
+	Held time.Duration
+}
+
+// Long reports whether the touch was a long press.
+func (t Tap) Long() bool { return t.Held >= longPress }
 
 // ReadTaps parses input_event structs from r (16 bytes each) and pushes a Tap
 // onto out for each BTN_TOUCH release. Returns when r returns EOF/error.
@@ -29,6 +41,14 @@ func ReadTaps(r io.ReadCloser, out chan<- Tap) error {
 	br := bufio.NewReader(r)
 	buf := make([]byte, 16)
 	var x, y int
+	// Kernel time of the first contact of the current touch, -1 between touches.
+	// Not every driver sends BTN_TOUCH down, so a position counts as contact too.
+	// ponytail: measured at release, so the light switches when the finger
+	// lifts; switching while still holding needs a timer next to this reader.
+	start := time.Duration(-1)
+	// Set by a release until the sync that ends its frame: a position that
+	// some drivers repeat after the release must not start the next touch.
+	released := false
 	for {
 		if _, err := io.ReadFull(br, buf); err != nil {
 			if err == io.EOF || err == io.ErrUnexpectedEOF {
@@ -39,20 +59,36 @@ func ReadTaps(r io.ReadCloser, out chan<- Tap) error {
 		etype := binary.LittleEndian.Uint16(buf[8:10])
 		code := binary.LittleEndian.Uint16(buf[10:12])
 		value := int32(binary.LittleEndian.Uint32(buf[12:16]))
+		// struct timeval on the Kindle's 32-bit ARM: seconds and microseconds, 4 bytes each.
+		at := time.Duration(binary.LittleEndian.Uint32(buf[0:4]))*time.Second +
+			time.Duration(binary.LittleEndian.Uint32(buf[4:8]))*time.Microsecond
+		contact := false
 		switch etype {
 		case evAbs:
 			switch code {
 			case absMtPositionX:
-				x = int(value)
+				x, contact = int(value), true
 			case absMtPositionY:
-				y = int(value)
+				y, contact = int(value), true
 			}
 		case evKey:
 			if code == btnTouch && value == 0 {
-				out <- Tap{X: x, Y: y}
+				tap := Tap{X: x, Y: y}
+				if start >= 0 {
+					tap.Held = at - start
+				}
+				out <- tap
+				start, released = -1, true
+			} else if code == btnTouch {
+				contact = true
 			}
 		case evSyn:
-			// no-op
+			if code == synReport {
+				released = false
+			}
+		}
+		if contact && start < 0 && !released {
+			start = at
 		}
 	}
 }

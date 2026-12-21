@@ -53,3 +53,20 @@ func TestLoadConfigRequiresAllFields(t *testing.T) {
 		t.Errorf("expected missing-field error")
 	}
 }
+
+func TestLoadConfigLightLevelDefaultsAndIsChecked(t *testing.T) {
+	base := "server_url=http://pi:8080\ndashboard=d\ndevice_id=k\npoll_interval=60\n"
+	c, err := LoadConfig(writeConf(t, base))
+	if err != nil || c.LightLevel != 10 {
+		t.Errorf("default: level=%d err=%v", c.LightLevel, err)
+	}
+	c, err = LoadConfig(writeConf(t, base+"light_level=24\n"))
+	if err != nil || c.LightLevel != 24 {
+		t.Errorf("set: level=%d err=%v", c.LightLevel, err)
+	}
+	for _, bad := range []string{"0", "25", "hell"} {
+		if _, err := LoadConfig(writeConf(t, base+"light_level="+bad+"\n")); err == nil {
+			t.Errorf("light_level=%s: expected an error", bad)
+		}
+	}
+}
