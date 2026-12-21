@@ -13,7 +13,8 @@ type Config struct {
 	Dashboard    string
 	DeviceID     string
 	PollInterval int
-	LightLevel   int // front-light brightness a long press switches on, 1-24
+	LightLevel   int  // front-light brightness a long press switches on, 1-24
+	KeepAwake    bool // keep the Kindle from sleeping while the dashboard runs
 }
 
 func LoadConfig(path string) (Config, error) {
@@ -23,7 +24,7 @@ func LoadConfig(path string) (Config, error) {
 	}
 	defer f.Close()
 
-	c := Config{LightLevel: 10}
+	c := Config{LightLevel: 10, KeepAwake: true}
 	scan := bufio.NewScanner(f)
 	for scan.Scan() {
 		line := strings.TrimSpace(scan.Text())
@@ -55,6 +56,11 @@ func LoadConfig(path string) (Config, error) {
 				return c, fmt.Errorf("light_level must be 1-24: %v", v)
 			}
 			c.LightLevel = n
+		case "keep_awake":
+			if v != "0" && v != "1" {
+				return c, fmt.Errorf("keep_awake must be 0 or 1: %v", v)
+			}
+			c.KeepAwake = v == "1"
 		}
 	}
 	if err := scan.Err(); err != nil {

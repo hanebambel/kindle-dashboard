@@ -40,7 +40,8 @@ GOTOOLCHAIN=go1.19.13 make build
 4. Edit `/mnt/us/kindledashboard.conf` on the Kindle (the file you just
    copied is at the root of the USB-visible drive). Set `server_url`,
    `dashboard`, `device_id`, `poll_interval`. Optional: `light_level` (1-24,
-   default 10), the brightness a long press switches on.
+   default 10), the brightness a long press switches on, and `keep_awake`
+   (default 1, see "Power" below).
 5. Eject the Kindle. Open KUAL → "Kindle Dashboard" → "Start dashboard".
 
 ## Stopping the dashboard from the Kindle
@@ -54,6 +55,22 @@ This is the way out when the dashboard covers something you need: it redraws
 every minute and after every tap, also over the lock screen, the Kindle's
 menus and the USB screen. Stop it before you connect the Kindle to a computer.
 
+## Power
+
+Left alone, a Kindle starts its screen saver after ten minutes without a touch
+and suspends about a minute later. Suspended, it runs nothing: the dashboard
+stands still on its last image until someone wakes the Kindle.
+
+So `kindled` keeps the Kindle awake while it runs
+(`lipc-set-prop com.lab126.powerd preventScreenSaver 1`) and hands that back
+when it stops. An awake Kindle empties its battery much faster than a sleeping
+one: keep it on a charger. `keep_awake=0` in the config leaves the Kindle's
+sleep as it is.
+
+The log tells what happened: `keep awake: preventScreenSaver=1` at the start,
+and `no poll for 4m46s: the Kindle was asleep or the process was stopped` when
+the dashboard stood still for a while.
+
 ## Front light
 
 Hold a finger anywhere on the screen for about a second and lift it: the front
@@ -64,7 +81,7 @@ without the server. A short tap still goes to the server and zooms the widget.
 (`lipc-set-prop com.lab126.powerd flIntensity`), so the two stay in step.
 
 If it does not work, the log tells where: every touch is logged as
-`touch at X,Y held N ms` (a long press needs 700 ms, stopping 4 s), each switch as
+`touch held N ms` (a long press needs 700 ms, stopping 4 s), each switch as
 `long press: light on=true|false`, and a line starting with `light:` means the
 Kindle refused the command.
 

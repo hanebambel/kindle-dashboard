@@ -36,6 +36,23 @@ func main() {
 	disp := &kindled.Display{PNGPath: "/tmp/kindled-dash.png"}
 	light := &kindled.Light{Level: cfg.LightLevel}
 
+	// sleepAgain hands the Kindle back as it was: on every way out, or it would
+	// never sleep again after the dashboard has stopped.
+	sleepAgain := func() {}
+	if cfg.KeepAwake {
+		// The answer is logged: it shows whether this Kindle knows the switch.
+		if got, err := kindled.KeepAwake(true, nil); err != nil {
+			log.Printf("keep awake: %v", err)
+		} else {
+			log.Printf("keep awake: preventScreenSaver=%s", got)
+		}
+		sleepAgain = func() {
+			if _, err := kindled.KeepAwake(false, nil); err != nil {
+				log.Printf("keep awake off: %v", err)
+			}
+		}
+	}
+
 	// Touches are sorted where they are read, not in the main loop: that one
 	// can sit in a server call for up to 30 s, and the way out must not wait.
 	taps := make(chan kindled.Tap, 8)
@@ -43,11 +60,13 @@ func main() {
 	go func() {
 		for tap := range touches {
 			// Every touch is logged with its hold time: it tells a press that
-			// was not seen from one that was too short.
-			log.Printf("touch at %d,%d held %d ms", tap.X, tap.Y, tap.Held.Milliseconds())
+			// was not seen from one that was too short. Not where it was: the
+			// touches include the Kindle's unlock code.
+			log.Printf("touch held %d ms", tap.Held.Milliseconds())
 			switch {
 			case tap.Quit():
 				log.Printf("held to quit: stopping")
+				sleepAgain()
 				disp.Close("Dashboard stopped. Start it again from KUAL.")
 				os.Exit(0)
 			case tap.Long():
@@ -97,7 +116,10 @@ func main() {
 		log.Printf("initial fetch failed: %v", err)
 	}
 
-	tick := time.NewTicker(time.Duration(cfg.PollInterval) * time.Second)
+	interval := time.Duration(cfg.PollInterval) * time.Second
+	tick := time.NewTicker(interval)
+	var lastPoll time.Time
+	failed := 0
 	defer tick.Stop()
 	sigs := make(chan os.Signal, 1)
 	signal.Notify(sigs, syscall.SIGTERM, syscall.SIGINT)
@@ -106,12 +128,22 @@ func main() {
 		select {
 		case <-sigs:
 			log.Printf("shutdown")
+			sleepAgain()
 			return
-		case <-tick.C:
+		case now := <-tick.C:
+			if gap := kindled.Stalled(lastPoll, now, interval); gap > 0 {
+				log.Printf("no poll for %s: the Kindle was asleep or the process was stopped", gap.Round(time.Second))
+			}
+			lastPoll = now
 			png, err := client.FetchDashboard()
 			if err != nil {
+				failed++
 				log.Printf("fetch: %v", err)
 				continue
+			}
+			if failed > 0 {
+				log.Printf("fetch works again after %d failed", failed)
+				failed = 0
 			}
 			if err := disp.Show(png); err != nil {
 				log.Printf("display: %v", err)

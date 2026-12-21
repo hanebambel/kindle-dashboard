@@ -70,3 +70,16 @@ func TestLoadConfigLightLevelDefaultsAndIsChecked(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadConfigKeepAwakeDefaultsToOnAndIsChecked(t *testing.T) {
+	base := "server_url=http://pi:8080\ndashboard=d\ndevice_id=k\npoll_interval=60\n"
+	for conf, want := range map[string]bool{"": true, "keep_awake=1\n": true, "keep_awake=0\n": false} {
+		c, err := LoadConfig(writeConf(t, base+conf))
+		if err != nil || c.KeepAwake != want {
+			t.Errorf("%q: keep awake=%v err=%v", conf, c.KeepAwake, err)
+		}
+	}
+	if _, err := LoadConfig(writeConf(t, base+"keep_awake=yes\n")); err == nil {
+		t.Errorf("keep_awake=yes: expected an error")
+	}
+}
