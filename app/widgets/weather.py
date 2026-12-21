@@ -214,8 +214,9 @@ class WeatherWidget:
 
 
 DAYLIGHT_LABELS = {
-    "en": {"title": "Day length · 7 days", "by": "by"},
-    "de": {"title": "Tageslänge · 7 Tage", "by": "bis"},
+    # "today" as in the heat-pump week, so today reads the same in both tiles.
+    "en": {"title": "Day length · 7 days", "by": "by", "today": "Today"},
+    "de": {"title": "Tageslänge · 7 Tage", "by": "bis", "today": "Heute"},
 }
 DAYLIGHT_DAYS = 7  # bars, today first; the heat-pump week's layout has seven slots
 # Day lengths within a week differ by seconds to minutes, so bars from zero would
@@ -272,7 +273,7 @@ class DaylightWidget:
                  # A day without a value gets no bar.
                  "height": None if s is None else f"{DAYLIGHT_FLOOR + (100 - DAYLIGHT_FLOOR) * (s - low) / span:.2f}",
                  "value": "–" if s is None else "%d:%02d" % _hm(s),
-                 "day": weekdays[d.weekday()],
+                 "day": labels["today"] if i == 0 else weekdays[d.weekday()],
                  "today": i == 0}
                 for i, (d, s) in enumerate(zip(dates, seconds))
             ],

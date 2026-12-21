@@ -47,7 +47,7 @@ async def test_daylight_bars_span_at_least_ten_minutes_so_a_flat_week_stays_flat
     # 80 s between the shortest and the longest day: well under the 10-minute minimum span.
     assert [b["height"] for b in ctx["bars"]] == ["35.06", "35.00", "35.53", "36.66", "38.38", "40.71", "43.65"]
     assert [b["value"] for b in ctx["bars"]] == ["8:21"] * 4 + ["8:22"] * 3
-    assert [b["day"] for b in ctx["bars"]] == ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+    assert [b["day"] for b in ctx["bars"]] == ["Heute", "Di", "Mi", "Do", "Fr", "Sa", "So"]
     assert [b["today"] for b in ctx["bars"]] == [True] + [False] * 6
     assert [b["left"] for b in ctx["bars"][:2]] == ["0.00", "14.29"]
 
@@ -57,7 +57,7 @@ async def test_daylight_english_labels() -> None:
     ctx = await _fetch(DECEMBER, {**CFG, "lang": "en"})
     assert ctx["title"] == "Day length · 7 days"
     assert ctx["change"] == "+1 min by Sun"
-    assert [b["day"] for b in ctx["bars"]] == ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    assert [b["day"] for b in ctx["bars"]] == ["Today", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     assert ctx["bars"][0]["value"] == "8:21"
 
 
@@ -67,7 +67,7 @@ async def test_daylight_falling_week_fills_the_range_and_shows_a_minus() -> None
     assert ctx["change"] == "\u221221 min bis Sa"  # a real minus sign
     assert [b["height"] for b in ctx["bars"]] == ["100.00", "89.26", "78.47", "67.64", "56.78", "45.90", "35.00"]
     assert [b["value"] for b in ctx["bars"]] == ["12:19", "12:15", "12:12", "12:09", "12:05", "12:02", "11:58"]
-    assert ctx["bars"][0]["day"] == "So"
+    assert ctx["bars"][0]["day"] == "Heute"
 
 
 @pytest.mark.asyncio
