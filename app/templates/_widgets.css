@@ -76,8 +76,8 @@
 .hpweek-day { top: 100%; margin-top: calc(5px * var(--font-scale)); }
 .hpweek-day-today { font-weight: 700; }
 /* daylight.html: sunrise and sunset under each day label need more room below the plot. */
-.hpweek-plot.daylight-plot { bottom: calc(48px * var(--font-scale)); }
-.daylight-sun { font-weight: 400; font-size: calc(11px * var(--font-scale)); line-height: 1.15;
+.hpweek-plot.daylight-plot { bottom: calc(50px * var(--font-scale)); }
+.daylight-sun { font-weight: 400; font-size: calc(12px * var(--font-scale)); line-height: 1.15;
                 margin-top: calc(3px * var(--font-scale)); }
 .widget.widget-grafana { padding: 0; }
 .widget-grafana { display: flex; align-items: stretch; justify-content: stretch; }
