@@ -141,6 +141,9 @@ class WeatherWidget:
             "location": {"type": "string", "title": "Location (town name)"},
             "lat": {"type": "number", "title": "Latitude"},
             "lon": {"type": "number", "title": "Longitude"},
+            # For a place the town search does not know: set it up by latitude and
+            # longitude and name it here.
+            "place": {"type": "string", "title": "Name shown in the tile (default: the town name)"},
             "days": {"type": "integer", "title": "Forecast days", "default": 3, "minimum": 1, "maximum": 7},
         },
     }
@@ -169,8 +172,8 @@ class WeatherWidget:
         daily = data["daily"]
         current_code = current["weather_code"]
         return {
-            # The name as typed in the config; a tile set up by lat/lon alone has none.
-            "place": (cfg.get("location") or "").strip() or None,
+            # As typed in the config, never the geocoder's spelling ("Munich").
+            "place": (cfg.get("place") or "").strip() or (cfg.get("location") or "").strip() or None,
             "current_temp": round(current["temperature_2m"]),
             "current_label": _label(current_code, lang),
             "current_icon_svg": _load_icon_svg(_icon_name_for_code(current_code)),

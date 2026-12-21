@@ -22,7 +22,8 @@ dithering (per dashboard: `"dither": "gray16"` (default), `"fs"` for pure black/
 - **clock** — current time and date
 - **weather** — current conditions + forecast via [Open-Meteo](https://open-meteo.com/) (no API key),
   plus today's sunrise, sunset and day length. A tile set up with a town name shows that name
-  beside the temperature; one set up with latitude and longitude shows none. A long name in
+  beside the temperature. One set up with latitude and longitude shows the name from its
+  `place` field, if any; use that for a place the town search does not find. A long name in
   a tile narrower than the dashboard needs one more row. At full dashboard width the sun times
   sit beside the current conditions; in a narrower tile (at least 6 columns) they take a line of their own,
   so give it one more row.

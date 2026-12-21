@@ -341,3 +341,17 @@ async def test_weather_has_no_place_name_when_set_up_by_coordinates(location: di
         mock.get("/v1/forecast").mock(return_value=Response(200, json=_FORECAST_FIXTURE))
         ctx = await WeatherWidget().fetch({**location, "lat": 48.1, "lon": 11.6, "days": 3})
     assert ctx["place"] is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("cfg, shown", [
+    ({"place": " Schwabing "}, "Schwabing"),                    # named, found by coordinates
+    ({"place": "Schwabing", "location": ""}, "Schwabing"),
+    ({"place": " ", "location": ""}, None),
+])
+async def test_weather_place_name_for_a_tile_set_up_by_coordinates(cfg: dict, shown: str | None) -> None:
+    with respx.mock(base_url="https://api.open-meteo.com") as mock:
+        route = mock.get("/v1/forecast").mock(return_value=Response(200, json=_FORECAST_FIXTURE))
+        ctx = await WeatherWidget().fetch({**cfg, "lat": 48.1, "lon": 11.6, "days": 3})
+    assert ctx["place"] == shown
+    assert "latitude=48.1" in str(route.calls[0].request.url)  # the name is display only
