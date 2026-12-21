@@ -5,6 +5,7 @@ from typing import Any
 import httpx
 
 from app.widgets.base import WidgetError
+from app.widgets.calendar import WEEKDAY_LABELS
 
 
 # WMO weather code -> (English, German) label.
@@ -48,8 +49,14 @@ SUN_LABELS = {
 }
 
 
-def _sun(sunrise: str | None, sunset: str | None, lang: str) -> dict[str, str] | None:
-    """Today's sunrise, sunset and the time between them. The API gives both as
+def _hm(seconds: float) -> tuple[int, int]:
+    """A day length in seconds as (hours, minutes), rounded to the minute.
+    The weather tile and the daylight chart both use it, so they agree on today."""
+    return divmod(round(seconds / 60), 60)
+
+
+def _sun(sunrise: str | None, sunset: str | None, length: float | None, lang: str) -> dict[str, str] | None:
+    """Today's sunrise, sunset and day length. The API gives the times as
     local time of the place ('2026-12-21T08:01'). None if there is no such pair:
     the fields are missing, or the sun does not rise or set that day (the API
     then sends 00:00 for both)."""
@@ -59,8 +66,9 @@ def _sun(sunrise: str | None, sunset: str | None, lang: str) -> dict[str, str] |
         return None
     if down <= up:
         return None
-    # From the two times as shown, so the three numbers add up for the reader.
-    hours, minutes = divmod(int((down - up).total_seconds()) // 60, 60)
+    # The API's daylight_duration in seconds, as in the daylight chart. The two
+    # times are rounded to the minute, so their difference can be a minute off.
+    hours, minutes = _hm(length if length is not None else (down - up).total_seconds())
     return {"sunrise": f"{up:%H:%M}", "sunset": f"{down:%H:%M}", "length": f"{hours} h {minutes:02d} min",
             **{f"{key}_label": label for key, label in SUN_LABELS.get(lang, SUN_LABELS["en"]).items()}}
 
@@ -156,7 +164,7 @@ class WeatherWidget:
             "latitude": lat,
             "longitude": lon,
             "current": "temperature_2m,weather_code",
-            "daily": "temperature_2m_max,temperature_2m_min,weather_code,sunrise,sunset",
+            "daily": "temperature_2m_max,temperature_2m_min,weather_code,sunrise,sunset,daylight_duration",
             "forecast_days": days,
             "timezone": "auto",
         }
@@ -178,7 +186,7 @@ class WeatherWidget:
             "current_label": _label(current_code, lang),
             "current_icon_svg": _load_icon_svg(_icon_name_for_code(current_code)),
             # Index 0 is today at the place ("timezone": "auto").
-            "sun": _sun((daily.get("sunrise") or [None])[0], (daily.get("sunset") or [None])[0], lang),
+            "sun": _sun(*((daily.get(key) or [None])[0] for key in ("sunrise", "sunset", "daylight_duration")), lang),
             "forecast": [
                 {
                     "date": daily["time"][i],
@@ -203,3 +211,69 @@ class WeatherWidget:
         if lat is not None and lon is not None:
             return float(lat), float(lon)
         raise WidgetError("weather: location or lat/lon required")
+
+
+DAYLIGHT_LABELS = {
+    "en": {"title": "Day length · 7 days", "by": "by"},
+    "de": {"title": "Tageslänge · 7 Tage", "by": "bis"},
+}
+DAYLIGHT_DAYS = 7  # bars, today first; the heat-pump week's layout has seven slots
+# Day lengths within a week differ by seconds to minutes, so bars from zero would
+# all look the same. The bars span the week's range instead and every bar carries
+# its value as a label: the shortest day is DAYLIGHT_FLOOR % tall, a day
+# DAYLIGHT_MIN_SPAN longer 100 % (the longest day, if the week changes more).
+DAYLIGHT_FLOOR = 35  # percent
+DAYLIGHT_MIN_SPAN = 600  # seconds; a week that barely changes stays nearly flat
+
+
+class DaylightWidget:
+    """Day length of today and the next six days at the place, as bars."""
+    type = "daylight"
+    template = "widgets/daylight.html"
+    cache_ttl = 600
+    config_schema = {
+        "type": "object",
+        "properties": {k: WeatherWidget.config_schema["properties"][k] for k in ("location", "lat", "lon")},
+    }
+
+    async def fetch(self, cfg: dict[str, Any]) -> dict[str, Any]:
+        lat, lon = await WeatherWidget._resolve_coords(cfg)
+        params = {"latitude": lat, "longitude": lon, "daily": "daylight_duration",
+                  "forecast_days": DAYLIGHT_DAYS, "timezone": "auto"}
+        try:
+            async with httpx.AsyncClient(base_url="https://api.open-meteo.com", timeout=5.0) as client:
+                resp = await client.get("/v1/forecast", params=params)
+                resp.raise_for_status()
+                data = resp.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise WidgetError(f"daylight fetch failed: {exc}") from exc
+        try:
+            # Local dates of the place ("timezone": "auto"); index 0 is today there.
+            dates = [date.fromisoformat(d) for d in data["daily"]["time"]]
+            seconds = data["daily"]["daylight_duration"]
+            known = [s for s in seconds if s is not None]
+            low, high = min(known), max(known)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise WidgetError(f"daylight: no day lengths in the answer ({exc!r})") from exc
+        lang = cfg.get("lang", "en")
+        labels = DAYLIGHT_LABELS.get(lang, DAYLIGHT_LABELS["en"])
+        weekdays = WEEKDAY_LABELS["german" if lang == "de" else "default"]
+        span = max(high - low, DAYLIGHT_MIN_SPAN)
+        change = None
+        if seconds[0] is not None and seconds[-1] is not None:
+            minutes = round((seconds[-1] - seconds[0]) / 60)
+            sign = "+" if minutes > 0 else "\u2212" if minutes < 0 else "±"
+            change = f"{sign}{abs(minutes)} min {labels['by']} {weekdays[dates[-1].weekday()]}"
+        return {
+            "title": labels["title"],
+            "change": change,
+            "bars": [
+                {"left": f"{i / DAYLIGHT_DAYS * 100:.2f}",
+                 # A day without a value gets no bar.
+                 "height": None if s is None else f"{DAYLIGHT_FLOOR + (100 - DAYLIGHT_FLOOR) * (s - low) / span:.2f}",
+                 "value": "–" if s is None else "%d:%02d" % _hm(s),
+                 "day": weekdays[d.weekday()],
+                 "today": i == 0}
+                for i, (d, s) in enumerate(zip(dates, seconds))
+            ],
+        }

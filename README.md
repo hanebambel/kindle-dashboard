@@ -27,6 +27,10 @@ dithering (per dashboard: `"dither": "gray16"` (default), `"fs"` for pure black/
   a tile narrower than the dashboard needs one more row. At full dashboard width the sun times
   sit beside the current conditions; in a narrower tile (at least 6 columns) they take a line of their own,
   so give it one more row.
+- **daylight** — day length of today and the next six days as seven bars, via Open-Meteo, for a
+  place set up like the weather tile's (town name or latitude/longitude). The bars are scaled to
+  the week's range (at least 10 minutes) and do not start at zero; each carries its value.
+  Reads best at half the dashboard width or more.
 - **iobroker** — single state value via [simple-api](https://github.com/ioBroker/ioBroker.simple-api)
 - **grafana** — panel image via Grafana's render API (needs a service-account token)
 - **calendar** — upcoming events from an iCloud calendar via CalDAV
@@ -222,7 +226,7 @@ Multiple dashboards are supported — just create more (`morning`, `evening`,
 🔒 = requires `KD_EDITOR_PASSWORD` when set.
 
 Widget data is cached per widget config for the widget's `cache_ttl` (clock 0s,
-iobroker 30s, heatpump and heatpump_week 1 min, graph 1 min, grafana 2 min, calendar 5 min, weather 10 min), so the Kindle's
+iobroker 30s, heatpump and heatpump_week 1 min, graph 1 min, grafana 2 min, calendar 5 min, weather 10 min, daylight 10 min), so the Kindle's
 poll doesn't hit every upstream API each minute.
 
 If a render fails, `/dash/<name>.png` still returns a valid PNG (200) showing

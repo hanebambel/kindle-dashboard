@@ -57,7 +57,8 @@
 .graph-y { right: 100%; margin-right: 4px; margin-top: calc(-5px * var(--font-scale)); }
 .graph-x { top: 100%; margin-top: 4px; width: calc(60px * var(--font-scale));
            margin-left: calc(-30px * var(--font-scale)); text-align: center; }
-/* Seven day slots of 1/7 of the plot each; the bar takes the middle 56 % of its slot. */
+/* Seven day slots of 1/7 of the plot each; the bar takes the middle 56 % of its slot.
+   Used by heatpump_week.html and daylight.html. */
 .widget-hpweek { position: relative; }
 /* The title's size, not the graph's headline size: both must fit one line in the zoom view. */
 .hpweek-avg-label { font-size: calc(14px * var(--font-scale)); }

@@ -6,11 +6,12 @@ from app.widgets.grafana import GrafanaPanelWidget
 from app.widgets.graph import GraphWidget
 from app.widgets.heatpump import HeatpumpWeekWidget, HeatpumpWidget
 from app.widgets.iobroker import IobrokerStateWidget
-from app.widgets.weather import WeatherWidget
+from app.widgets.weather import DaylightWidget, WeatherWidget
 
 REGISTRY: dict[str, type[Widget]] = {
     ClockWidget.type: ClockWidget,
     WeatherWidget.type: WeatherWidget,
+    DaylightWidget.type: DaylightWidget,
     IobrokerStateWidget.type: IobrokerStateWidget,
     GrafanaPanelWidget.type: GrafanaPanelWidget,
     GraphWidget.type: GraphWidget,

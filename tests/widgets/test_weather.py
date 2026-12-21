@@ -308,22 +308,36 @@ async def test_weather_fetch_requires_location_or_coords() -> None:
 async def test_weather_shows_todays_sunrise_sunset_and_day_length(lang: str, labels: tuple[str, ...]) -> None:
     daily = {**_FORECAST_FIXTURE["daily"],
              # Local time of the place, as the API sends it; index 0 is today.
-             "sunrise": ["2026-12-21T08:01", "2026-12-22T08:02", "2026-12-23T08:02"],
-             "sunset": ["2026-12-21T16:22", "2026-12-22T16:23", "2026-12-23T16:23"]}
+             "sunrise": ["2026-12-24T08:02", "2026-12-25T08:02", "2026-12-26T08:03"],
+             "sunset": ["2026-12-24T16:24", "2026-12-25T16:24", "2026-12-26T16:25"],
+             "daylight_duration": [30080.71, 30096.66, 30118.18]}
     with respx.mock(base_url="https://api.open-meteo.com") as mock:
         route = mock.get("/v1/forecast").mock(return_value=Response(200, json={**_FORECAST_FIXTURE, "daily": daily}))
         ctx = await WeatherWidget().fetch({"lat": 48.1, "lon": 11.6, "lang": lang})
-    assert route.calls.last.request.url.params["daily"].endswith(",sunrise,sunset")
+    assert route.calls.last.request.url.params["daily"].endswith(",sunrise,sunset,daylight_duration")
     assert ctx["sun"] == {
-        "sunrise": "08:01", "sunset": "16:22", "length": "8 h 21 min",  # 16:22 - 08:01
+        # 30080.71 s, as in the daylight chart's bar for today; the rounded
+        # times would give 8 h 22 min (16:24 - 08:02).
+        "sunrise": "08:02", "sunset": "16:24", "length": "8 h 21 min",
         "sunrise_label": labels[0], "sunset_label": labels[1], "length_label": labels[2],
     }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("length", [{}, {"daylight_duration": [None]}, {"daylight_duration": []}])
+async def test_weather_day_length_falls_back_to_sunset_minus_sunrise(length: dict) -> None:
+    daily = {**_FORECAST_FIXTURE["daily"], "sunrise": ["2026-12-24T08:02"], "sunset": ["2026-12-24T16:24"], **length}
+    with respx.mock(base_url="https://api.open-meteo.com") as mock:
+        mock.get("/v1/forecast").mock(return_value=Response(200, json={**_FORECAST_FIXTURE, "daily": daily}))
+        ctx = await WeatherWidget().fetch({"lat": 48.1, "lon": 11.6})
+    assert ctx["sun"]["length"] == "8 h 22 min"
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("sun", [
     {}, {"sunrise": [None], "sunset": [None]}, {"sunrise": [], "sunset": []},
     {"sunrise": ["2026-12-21T00:00"], "sunset": ["2026-12-21T00:00"]},  # what the API sends for Svalbard in December
+    {"sunrise": ["2026-12-21T00:00"], "sunset": ["2026-12-21T00:00"], "daylight_duration": [0.0]},
 ])
 async def test_weather_without_sun_times_leaves_the_block_out(sun: dict) -> None:
     # No sunrise that day, or an API answer without the fields: no sun block, no error.
