@@ -20,7 +20,10 @@ dithering (per dashboard: `"dither": "gray16"` (default), `"fs"` for pure black/
 ## Built-in widgets
 
 - **clock** — current time and date
-- **weather** — current conditions + forecast via [Open-Meteo](https://open-meteo.com/) (no API key)
+- **weather** — current conditions + forecast via [Open-Meteo](https://open-meteo.com/) (no API key),
+  plus today's sunrise, sunset and day length. At full dashboard width they sit beside the
+  current conditions; in a narrower tile (at least 6 columns) they take a line of their own,
+  so give it one more row.
 - **iobroker** — single state value via [simple-api](https://github.com/ioBroker/ioBroker.simple-api)
 - **grafana** — panel image via Grafana's render API (needs a service-account token)
 - **calendar** — upcoming events from an iCloud calendar via CalDAV

@@ -5,6 +5,13 @@
       <div class="weather-temp">{{ current_temp }}°</div>
       <div class="weather-label">{{ current_label }}</div>
     </div>
+    {% if sun %}
+    <div class="weather-sun">
+      <div class="weather-sun-stat"><div class="weather-sun-value">{{ sun.sunrise }}</div>{{ sun.sunrise_label }}</div>
+      <div class="weather-sun-stat"><div class="weather-sun-value">{{ sun.sunset }}</div>{{ sun.sunset_label }}</div>
+      <div class="weather-sun-stat"><div class="weather-sun-value">{{ sun.length }}</div>{{ sun.length_label }}</div>
+    </div>
+    {% endif %}
   </div>
   <div class="weather-forecast">
     {% for day in forecast %}

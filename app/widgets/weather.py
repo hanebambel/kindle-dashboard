@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +40,30 @@ def _day_label(iso_date: str, lang: str) -> str:
         return iso_date[5:]
     d = date.fromisoformat(iso_date)
     return f"{_WEEKDAYS_DE[d.weekday()]} {d.day}."
+
+SUN_LABELS = {
+    "en": {"sunrise": "Sunrise", "sunset": "Sunset", "length": "Day length"},
+    # Short words: the block must fit beside the longest weather label in a full-width tile.
+    "de": {"sunrise": "Aufgang", "sunset": "Untergang", "length": "Tageslänge"},
+}
+
+
+def _sun(sunrise: str | None, sunset: str | None, lang: str) -> dict[str, str] | None:
+    """Today's sunrise, sunset and the time between them. The API gives both as
+    local time of the place ('2026-12-21T08:01'). None if there is no such pair:
+    the fields are missing, or the sun does not rise or set that day (the API
+    then sends 00:00 for both)."""
+    try:
+        up, down = datetime.fromisoformat(sunrise), datetime.fromisoformat(sunset)
+    except (TypeError, ValueError):
+        return None
+    if down <= up:
+        return None
+    # From the two times as shown, so the three numbers add up for the reader.
+    hours, minutes = divmod(int((down - up).total_seconds()) // 60, 60)
+    return {"sunrise": f"{up:%H:%M}", "sunset": f"{down:%H:%M}", "length": f"{hours} h {minutes:02d} min",
+            **{f"{key}_label": label for key, label in SUN_LABELS.get(lang, SUN_LABELS["en"]).items()}}
+
 
 # Open-Meteo weather code → Lucide icon name. Codes not listed
 # fall back to "cloud" via _icon_name_for_code below.
@@ -129,7 +153,7 @@ class WeatherWidget:
             "latitude": lat,
             "longitude": lon,
             "current": "temperature_2m,weather_code",
-            "daily": "temperature_2m_max,temperature_2m_min,weather_code",
+            "daily": "temperature_2m_max,temperature_2m_min,weather_code,sunrise,sunset",
             "forecast_days": days,
             "timezone": "auto",
         }
@@ -148,6 +172,8 @@ class WeatherWidget:
             "current_temp": round(current["temperature_2m"]),
             "current_label": _label(current_code, lang),
             "current_icon_svg": _load_icon_svg(_icon_name_for_code(current_code)),
+            # Index 0 is today at the place ("timezone": "auto").
+            "sun": _sun((daily.get("sunrise") or [None])[0], (daily.get("sunset") or [None])[0], lang),
             "forecast": [
                 {
                     "date": daily["time"][i],

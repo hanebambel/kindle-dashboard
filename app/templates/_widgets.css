@@ -12,6 +12,12 @@
 .weather-icon svg { width: calc(56px * var(--font-scale)); height: calc(56px * var(--font-scale)); }
 .weather-temp { font-size: calc(48px * var(--font-scale)); font-weight: 700; line-height: 1; }
 .weather-label { font-size: calc(18px * var(--font-scale)); }
+/* Today's sun times fill the right of the top row; where they do not fit (narrow
+   tile, zoom view) the row wraps and they go below. */
+.weather-now { flex-wrap: wrap; }
+.weather-sun { margin-left: auto; display: table; border-spacing: calc(10px * var(--font-scale)) 0; }
+.weather-sun-stat { display: table-cell; text-align: center; white-space: nowrap; font-size: calc(13px * var(--font-scale)); }
+.weather-sun-value { font-weight: 700; line-height: 1.1; font-size: calc(20px * var(--font-scale)); }
 .weather-forecast { display: table; table-layout: fixed; border-spacing: 8px 0; width: calc(100% + 16px); margin: 8px -8px 0; }
 .weather-day { display: table-cell; border: var(--border); padding: var(--cell-padding); font-size: calc(12px * var(--font-scale)); text-align: center; }
 .weather-day-icon { line-height: 0; margin-bottom: 2px; }
