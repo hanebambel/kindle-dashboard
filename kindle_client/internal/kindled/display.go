@@ -9,12 +9,15 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync"
 )
 
 type Display struct {
 	PNGPath string
 	// EipsRun is overridable for tests. Defaults to /usr/sbin/eips.
 	EipsRun func(args ...string) (string, error)
+	// Drawing happens from the poll loop and, for Close, from the touch reader.
+	mu sync.Mutex
 }
 
 func (d *Display) eips() func(args ...string) (string, error) {
@@ -27,7 +30,18 @@ func (d *Display) eips() func(args ...string) (string, error) {
 	}
 }
 
+// Close clears the screen, prints one line of text and keeps the display
+// locked: a dashboard image that is on its way can no longer be drawn over it.
+// For the moment before the process exits.
+func (d *Display) Close(text string) {
+	d.mu.Lock()
+	d.eips()("-c")
+	d.eips()("1", "2", text) // column, row, text: as the launcher scripts do
+}
+
 func (d *Display) Show(png []byte) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
 	compatiblePNG, err := to8BitGrayscalePNG(png)
 	if err != nil {
 		return err

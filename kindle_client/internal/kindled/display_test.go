@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestDisplayWritesPNGAndRunsEips(t *testing.T) {
@@ -93,5 +94,30 @@ func TestDisplayIncludesEipsOutputOnFailure(t *testing.T) {
 	}
 	if got := err.Error(); got != "invalid argument: bad image header" {
 		t.Fatalf("error=%q", got)
+	}
+}
+
+func TestDisplayCloseShowsTextAndBlocksLaterDrawing(t *testing.T) {
+	calls := make(chan []string, 8)
+	d := &Display{
+		PNGPath: filepath.Join(t.TempDir(), "dash.png"),
+		EipsRun: func(args ...string) (string, error) {
+			calls <- args
+			return "", nil
+		},
+	}
+	d.Close("stopped")
+	if got := <-calls; len(got) != 1 || got[0] != "-c" {
+		t.Errorf("first eips call=%v, want -c", got)
+	}
+	if got := <-calls; len(got) != 3 || got[2] != "stopped" {
+		t.Errorf("second eips call=%v", got)
+	}
+	// A dashboard image arriving now must not be drawn over the text.
+	go d.Show(rgbaPNG(t))
+	select {
+	case got := <-calls:
+		t.Errorf("drawn after Close: %v", got)
+	case <-time.After(100 * time.Millisecond):
 	}
 }

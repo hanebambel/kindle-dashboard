@@ -43,6 +43,17 @@ GOTOOLCHAIN=go1.19.13 make build
    default 10), the brightness a long press switches on.
 5. Eject the Kindle. Open KUAL → "Kindle Dashboard" → "Start dashboard".
 
+## Stopping the dashboard from the Kindle
+
+Hold a finger anywhere on the screen for about five seconds and lift it:
+`kindled` clears the screen, prints "Dashboard stopped" and exits. The Kindle
+then repaints its own screen at the next touch or key press. Start the
+dashboard again from KUAL.
+
+This is the way out when the dashboard covers something you need: it redraws
+every minute and after every tap, also over the lock screen, the Kindle's
+menus and the USB screen. Stop it before you connect the Kindle to a computer.
+
 ## Front light
 
 Hold a finger anywhere on the screen for about a second and lift it: the front
@@ -53,7 +64,7 @@ without the server. A short tap still goes to the server and zooms the widget.
 (`lipc-set-prop com.lab126.powerd flIntensity`), so the two stay in step.
 
 If it does not work, the log tells where: every touch is logged as
-`touch at X,Y held N ms` (a long press needs 700 ms), each switch as
+`touch at X,Y held N ms` (a long press needs 700 ms, stopping 4 s), each switch as
 `long press: light on=true|false`, and a line starting with `light:` means the
 Kindle refused the command.
 
@@ -84,7 +95,7 @@ exec /mnt/us/extensions/kindledashboard/bin/start.sh
 ## What it does NOT do (v1)
 
 - No tap visual feedback (the new image arriving is the feedback).
-- No multi-touch or swipes. A long press only switches the front light.
+- No multi-touch or swipes. A long press switches the front light, a very long one stops the dashboard.
 - Does not stop the native Kindle framework — status bar / notifications
   remain visible. (See `docs/superpowers/specs/2026-05-20-kindle-client-touch-design.md`.)
 - No screen-rotation handling. Portrait orientation assumed.

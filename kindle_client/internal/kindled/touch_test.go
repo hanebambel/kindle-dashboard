@@ -115,3 +115,22 @@ func TestReadTapsMeasuresHowLongATouchWasHeld(t *testing.T) {
 		}
 	}
 }
+
+func TestTapRangesAreTapLightAndQuit(t *testing.T) {
+	for _, c := range []struct {
+		held       time.Duration
+		long, quit bool
+	}{
+		{0, false, false},
+		{699 * time.Millisecond, false, false},
+		{700 * time.Millisecond, true, false},
+		{3900 * time.Millisecond, true, false},
+		{4 * time.Second, true, true},
+		{30 * time.Second, true, true},
+	} {
+		tap := Tap{Held: c.held}
+		if tap.Long() != c.long || tap.Quit() != c.quit {
+			t.Errorf("held %v: long=%v quit=%v, want long=%v quit=%v", c.held, tap.Long(), tap.Quit(), c.long, c.quit)
+		}
+	}
+}

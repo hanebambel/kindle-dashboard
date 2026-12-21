@@ -22,8 +22,13 @@ const (
 	absMtPositionY = 54
 )
 
-// A touch held at least this long is a long press, not a tap.
-const longPress = 700 * time.Millisecond
+const (
+	// A touch held at least this long is a long press, not a tap.
+	longPress = 700 * time.Millisecond
+	// Held this long it stops the dashboard: the way out when it covers the
+	// Kindle's own screens. Documented as "about five seconds".
+	quitPress = 4 * time.Second
+)
 
 // Tap is one finished touch: where the finger was, and for how long.
 type Tap struct {
@@ -31,8 +36,11 @@ type Tap struct {
 	Held time.Duration
 }
 
-// Long reports whether the touch was a long press.
+// Long reports whether the touch was a long press (which includes a Quit press).
 func (t Tap) Long() bool { return t.Held >= longPress }
+
+// Quit reports whether the touch was held long enough to stop the dashboard.
+func (t Tap) Quit() bool { return t.Held >= quitPress }
 
 // ReadTaps parses input_event structs from r (16 bytes each) and pushes a Tap
 // onto out for each BTN_TOUCH release. Returns when r returns EOF/error.
