@@ -3,7 +3,6 @@ package kindled
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"strconv"
 	"strings"
 )
@@ -33,8 +32,7 @@ func (l *Light) run(name string, args ...string) (string, error) {
 	if l.Run != nil {
 		return l.Run(name, args...)
 	}
-	out, err := exec.Command(name, args...).CombinedOutput()
-	return strings.TrimSpace(string(out)), err
+	return runCommand(name, args...)
 }
 
 // Toggle switches the light off if it is on, and on to Level otherwise. The

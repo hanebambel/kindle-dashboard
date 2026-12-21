@@ -7,8 +7,6 @@ import (
 	"image/color"
 	"image/png"
 	"os"
-	"os/exec"
-	"strings"
 	"sync"
 )
 
@@ -25,8 +23,7 @@ func (d *Display) eips() func(args ...string) (string, error) {
 		return d.EipsRun
 	}
 	return func(args ...string) (string, error) {
-		out, err := exec.Command("/usr/sbin/eips", args...).CombinedOutput()
-		return strings.TrimSpace(string(out)), err
+		return runCommand("/usr/sbin/eips", args...)
 	}
 }
 

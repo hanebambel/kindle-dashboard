@@ -79,6 +79,13 @@ The log tells what happened: `keep awake: preventScreenSaver=1` and
 and `no poll for 4m46s: the Kindle was asleep or the process was stopped` when
 the dashboard stood still for a while.
 
+## Touches
+
+While it runs, `kindled` takes the touchscreen for itself (`EVIOCGRAB`), so a
+touch on the dashboard does not also open a book on the Kindle's home screen
+underneath. The Kindle gets its touches back when `kindled` stops or dies. If
+the grab fails, the log says so and touches reach both.
+
 ## Front light
 
 Hold a finger anywhere on the screen for about a second and lift it: the front

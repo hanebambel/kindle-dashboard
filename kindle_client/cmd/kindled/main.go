@@ -114,6 +114,9 @@ func main() {
 				time.Sleep(5 * time.Second)
 				continue
 			}
+			if err := kindled.Grab(f); err != nil {
+				log.Printf("%v: touches also reach the Kindle's own screens", err)
+			}
 			if err := kindled.ReadTaps(f, touches); err != nil {
 				log.Printf("read taps: %v", err)
 			}

@@ -8,8 +8,23 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"syscall"
 	"time"
 )
+
+// EVIOCGRAB from linux/input.h: _IOW('E', 0x90, int).
+const eviocgrab = 0x40044590
+
+// Grab takes the touchscreen for this process alone. Without it every touch
+// also reaches the Kindle's own screens under the dashboard, where it opens
+// books and turns pages. The kernel drops the grab when f is closed or the
+// process ends, however it ends.
+func Grab(f *os.File) error {
+	if _, _, errno := syscall.Syscall(syscall.SYS_IOCTL, f.Fd(), eviocgrab, 1); errno != 0 {
+		return fmt.Errorf("grab touchscreen: %w", errno)
+	}
+	return nil
+}
 
 const (
 	evSyn = 0

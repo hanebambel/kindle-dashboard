@@ -1,6 +1,7 @@
 package kindled
 
 import (
+	"context"
 	"fmt"
 	"os/exec"
 	"regexp"
@@ -9,8 +10,12 @@ import (
 	"time"
 )
 
+// runCommand gives up after ten seconds: the way out of the dashboard runs
+// these commands, and it holds the touchscreen until it is through.
 func runCommand(name string, args ...string) (string, error) {
-	out, err := exec.Command(name, args...).CombinedOutput()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, name, args...).CombinedOutput()
 	return strings.TrimSpace(string(out)), err
 }
 
