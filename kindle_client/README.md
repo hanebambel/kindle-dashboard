@@ -100,6 +100,15 @@ If it does not work, the log tells where: every touch is logged as
 `long press: light on=true|false`, and a line starting with `light:` means the
 Kindle refused the command.
 
+## Taps nobody made
+
+A Kindle left alone can report a short touch in the moment the screen is
+redrawn, which would zoom a widget by itself. A tap that ends during a redraw
+or within 1.5 s after it is therefore ignored and logged as
+`tap ignored: the screen was redrawing`; tap again. Long presses always count.
+Each touch line carries the distance to the last redraw
+(`touch held 57 ms, 240 ms after draw`).
+
 ## Logs
 
 When started from KUAL, logs are written to

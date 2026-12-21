@@ -77,7 +77,12 @@ func main() {
 			// Every touch is logged with its hold time: it tells a press that
 			// was not seen from one that was too short. Not where it was: the
 			// touches include the Kindle's unlock code.
-			log.Printf("touch held %d ms", tap.Held.Milliseconds())
+			sinceDraw := disp.SinceDraw()
+			if sinceDraw != kindled.NeverDrawn {
+				log.Printf("touch held %d ms, %d ms after draw", tap.Held.Milliseconds(), sinceDraw.Milliseconds())
+			} else {
+				log.Printf("touch held %d ms", tap.Held.Milliseconds())
+			}
 			switch {
 			case tap.Quit():
 				log.Printf("held to quit: stopping")
@@ -91,6 +96,10 @@ func main() {
 				} else {
 					log.Printf("long press: light on=%v", on)
 				}
+			case sinceDraw < kindled.DrawQuiet:
+				// Long presses above stay: the way out must always work, and
+				// the false contacts are short.
+				log.Printf("tap ignored: the screen was redrawing")
 			default:
 				select {
 				case taps <- tap:

@@ -8,7 +8,15 @@ import (
 	"image/png"
 	"os"
 	"sync"
+	"time"
 )
+
+// DrawQuiet is how long after a draw a tap is not believed. A Paperwhite 1
+// left alone reported short touches that nobody made, each in the seconds in
+// which the screen was redrawn.
+// ponytail: a guess from four log lines with one-second stamps; the
+// "N ms after draw" of the ignored taps in the log says what it should be.
+const DrawQuiet = 1500 * time.Millisecond
 
 type Display struct {
 	PNGPath string
@@ -16,6 +24,37 @@ type Display struct {
 	EipsRun func(args ...string) (string, error)
 	// Drawing happens from the poll loop and, for Close, from the touch reader.
 	mu sync.Mutex
+	// When eips last ran. Its own lock: the touch reader asks during a draw.
+	drawMu   sync.Mutex
+	drawing  bool
+	drawnAt  time.Time
+	hasDrawn bool
+}
+
+// NeverDrawn is what SinceDraw reports before the first draw.
+const NeverDrawn = time.Duration(1<<63 - 1)
+
+// SinceDraw is the time since eips last finished drawing: zero while it runs,
+// NeverDrawn before the first draw.
+func (d *Display) SinceDraw() time.Duration {
+	d.drawMu.Lock()
+	defer d.drawMu.Unlock()
+	switch {
+	case d.drawing:
+		return 0
+	case !d.hasDrawn:
+		return NeverDrawn
+	}
+	return time.Since(d.drawnAt)
+}
+
+func (d *Display) setDrawing(on bool) {
+	d.drawMu.Lock()
+	defer d.drawMu.Unlock()
+	d.drawing = on
+	if !on {
+		d.drawnAt, d.hasDrawn = time.Now(), true
+	}
 }
 
 func (d *Display) eips() func(args ...string) (string, error) {
@@ -46,7 +85,9 @@ func (d *Display) Show(png []byte) error {
 	if err := os.WriteFile(d.PNGPath, compatiblePNG, 0644); err != nil {
 		return err
 	}
+	d.setDrawing(true)
 	out, err := d.eips()("-f", "-g", d.PNGPath)
+	d.setDrawing(false)
 	if err != nil {
 		if out != "" {
 			return fmt.Errorf("%w: %s", err, out)

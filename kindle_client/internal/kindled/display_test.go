@@ -121,3 +121,28 @@ func TestDisplayCloseShowsTextAndBlocksLaterDrawing(t *testing.T) {
 	case <-time.After(100 * time.Millisecond):
 	}
 }
+
+func TestDisplaySinceDrawIsZeroDuringADrawAndGrowsAfterIt(t *testing.T) {
+	var d *Display
+	during := time.Duration(-1)
+	d = &Display{
+		PNGPath: filepath.Join(t.TempDir(), "dash.png"),
+		EipsRun: func(args ...string) (string, error) {
+			during = d.SinceDraw()
+			return "", nil
+		},
+	}
+	if got := d.SinceDraw(); got != NeverDrawn {
+		t.Errorf("before the first draw: %v, want NeverDrawn", got)
+	}
+	if err := d.Show(rgbaPNG(t)); err != nil {
+		t.Fatal(err)
+	}
+	if during != 0 {
+		t.Errorf("during the draw: %v, want 0", during)
+	}
+	time.Sleep(5 * time.Millisecond)
+	if got := d.SinceDraw(); got < 5*time.Millisecond || got > time.Second {
+		t.Errorf("after the draw: %v", got)
+	}
+}
