@@ -9,3 +9,7 @@ config/dashboards/*.json
 *.tmp
 .DS_Store
 kindle_client/build/
+
+node_modules/
+/build/
+*.tgz

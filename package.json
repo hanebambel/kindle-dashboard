@@ -1,0 +1,50 @@
+{
+  "name": "iobroker.kindledashboard",
+  "version": "0.1.0",
+  "description": "Grayscale dashboards for Kindle e-readers, arranged in the ioBroker admin",
+  "author": {
+    "name": "Jan"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "main": "build/main.js",
+  "keywords": [
+    "ioBroker",
+    "kindle",
+    "e-ink",
+    "dashboard"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "files": [
+    "admin/",
+    "assets/",
+    "build/",
+    "io-package.json"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\"",
+    "test:package": "mocha test/package.js --exit",
+    "test:integration": "npm run build && mocha test/integration.js --exit",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@iobroker/adapter-core": "^3.5.0",
+    "node-ical": "^0.27.7",
+    "nunjucks": "^3.2.4",
+    "takumi-js": "2.23.2",
+    "tsdav": "^2.5.2"
+  },
+  "devDependencies": {
+    "@iobroker/testing": "^6.3.6",
+    "@iobroker/types": "^8.0.2",
+    "@types/node": "^22.20.8",
+    "@types/nunjucks": "^3.2.7",
+    "mocha": "^12.0.3",
+    "typescript": "^7.1.2"
+  }
+}
