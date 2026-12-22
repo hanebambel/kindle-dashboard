@@ -1,6 +1,6 @@
 # ioBroker-Adapter in TypeScript: Umsetzungsplan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Der Python-Server wird als ioBroker-Adapter `kindledashboard` in TypeScript neu gebaut, mit Editor im Admin und Auswahl von ioBroker-Datenpunkten.
 
@@ -52,8 +52,8 @@
 - `resolveTheme(theme)`, `validateTheme(theme)`, Konstanten für die Auswahllisten
 - `interface Widget { type; template; cacheTtl; schema; fetch(cfg, env) }`, `coerceConfig(schema, raw)`, `class WidgetError`
 
-- [ ] Tests: Speichern und Laden ergibt dieselben Daten; Pfade wie `../x` und Kacheln außerhalb des Rasters, doppelte IDs, unbekannte Typen und Themes werden abgewiesen; `coerceConfig` wandelt `"12"` in `12`, lässt Leeres weg und meldet fehlende Pflichtfelder
-- [ ] Umsetzen, Tests grün, Commit
+- [x] Tests: Speichern und Laden ergibt dieselben Daten; Pfade wie `../x` und Kacheln außerhalb des Rasters, doppelte IDs, unbekannte Typen und Themes werden abgewiesen; `coerceConfig` wandelt `"12"` in `12`, lässt Leeres weg und meldet fehlende Pflichtfelder
+- [x] Umsetzen, Tests grün, Commit
 
 ### Task 2: Datenquelle und Kacheln mit ioBroker-Daten
 
@@ -66,15 +66,15 @@
 
 **Entscheidungen:** Das Feld heißt weiter `measurement` und nimmt eine Datenpunkt-ID oder einen Alias-Namen. Die Wärmepumpe bekommt je Wert ein Feld, vorbelegt mit den heutigen Namen. Abgefragt wird nur `getHistory` (`average`, `none`), weil `aggregate` im stabilen influxdb-Adapter fehlt.
 
-- [ ] Tests: `hold` mit Lücke, Vorwert und leerem Zeitraum; konstante 1000 W über einen Tag ergeben 24 kWh, am Tag der Umstellung 23 bzw. 25 kWh; veralteter Wert zeigt „Stand“; Skalen und Beschriftungen des Diagramms wie in `tests/widgets/test_graph.py`
-- [ ] Umsetzen, Tests grün, Commit
+- [x] Tests: `hold` mit Lücke, Vorwert und leerem Zeitraum; konstante 1000 W über einen Tag ergeben 24 kWh, am Tag der Umstellung 23 bzw. 25 kWh; veralteter Wert zeigt „Stand“; Skalen und Beschriftungen des Diagramms wie in `tests/widgets/test_graph.py`
+- [x] Umsetzen, Tests grün, Commit
 
 ### Task 3: Uhr, Wetter, Tageslänge, Grafana
 
 **Files:** Create `src/widgets/clock.ts`, `weather.ts`, `grafana.ts` · Test `test/web-widgets.test.ts`
 
-- [ ] Tests mit ersetztem `fetch`: Ortssuche mit Zwischenspeicher, unbekannter Ort, fehlende Sonnenzeiten, Balkenhöhen wie in `tests/widgets/test_daylight.py`, Token im Grafana-Aufruf
-- [ ] Umsetzen, Tests grün, Commit
+- [x] Tests mit ersetztem `fetch`: Ortssuche mit Zwischenspeicher, unbekannter Ort, fehlende Sonnenzeiten, Balkenhöhen wie in `tests/widgets/test_daylight.py`, Token im Grafana-Aufruf
+- [x] Umsetzen, Tests grün, Commit
 
 ### Task 4: Kalender
 
@@ -82,8 +82,8 @@
 
 **Interfaces — Produces:** `agenda(icsTexts, now, days, max, german)` ohne Netzwerk; `fetch` holt die Texte über CalDAV.
 
-- [ ] Tests: Serientermin mit Absage und Verschiebung, ganztägig, laufend, beendet, Sortierung, Tageskästchen nur beim ersten Termin des Tages
-- [ ] Umsetzen, gegen einen lokalen CalDAV-Server prüfen, Commit
+- [x] Tests: Serientermin mit Absage und Verschiebung, ganztägig, laufend, beendet, Sortierung, Tageskästchen nur beim ersten Termin des Tages
+- [x] Umsetzen, gegen einen lokalen CalDAV-Server prüfen, Commit
 
 ### Task 5: Rendern, Server, Editor
 
@@ -97,9 +97,9 @@
 
 **Editor:** alle Pfade relativ; Felder mit `format: "iob-state"` oder `"iob-history"` erhalten Vorschläge aus `GET api/datapoints`.
 
-- [ ] Tests: PNG 758×1024, 8 Bit Grau, höchstens 16 Stufen; Fehler einer Kachel lässt die anderen stehen; Tippen vergrößert und geht zurück; Zugriffsregeln; Pfadausbruch bei statischen Dateien; Editorseite ohne absolute Pfade
-- [ ] Umsetzen, Tests grün
-- [ ] Bildvergleich gegen WeasyPrint wiederholen, Commit
+- [x] Tests: PNG 758×1024, 8 Bit Grau, höchstens 16 Stufen; Fehler einer Kachel lässt die anderen stehen; Tippen vergrößert und geht zurück; Zugriffsregeln; Pfadausbruch bei statischen Dateien; Editorseite ohne absolute Pfade
+- [x] Umsetzen, Tests grün
+- [x] Bildvergleich gegen WeasyPrint wiederholen, Commit
 
 ### Task 6: Adapter
 
@@ -107,8 +107,8 @@
 
 **Einstellungen:** `port`, `bind`, `historyInstance` (leer = Standard des Systems), `editorPassword`, `grafanaToken`, `icloudPassword` (die letzten drei verschlüsselt). `$grafana_token` und `$icloud_app_password` in Dashboards verweisen darauf.
 
-- [ ] Pakettest und Integrationstest mit echtem js-controller: Instanz startet, liefert ein Bild, Datenpunkt-Kachel zeigt den Wert, Stopp gibt den Port frei
-- [ ] README, `npm pack`, Commit
+- [x] Schemaprüfung (`io-package.json`, `jsonConfig.json`) und Integrationstest mit echtem js-controller: Instanz startet, liefert ein Bild, Datenpunkt-Kachel zeigt den Wert, Stopp gibt den Port frei
+- [x] README, `npm pack`, Commit
 
 ### Task 7: Abnahme auf Pi und Kindle (gemeinsam)
 

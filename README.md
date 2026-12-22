@@ -17,6 +17,74 @@ with [pypdfium2](https://github.com/pypdfium2-team/pypdfium2), and
 post-processed by Pillow into the Kindle's 16 grey levels with Floyd–Steinberg
 dithering (per dashboard: `"dither": "gray16"` (default), `"fs"` for pure black/white, or `"none"`).
 
+## ioBroker adapter (TypeScript, replaces the server below)
+
+This branch also contains the same dashboard as an ioBroker adapter: charts read any logged
+data point through the history adapter (influxdb, history, sql), and the editor is a tab in
+the ioBroker admin. No InfluxDB address, simple-api or Python is needed. The Python server described further down is
+unchanged and stays until the adapter has proven itself on the Kindle.
+
+Needs Node.js 22.18 or newer, js-controller 7.0.7, admin 8.3.0, and on a Raspberry Pi a 64-bit system.
+
+### Install
+
+On your computer, build the package and copy it to the ioBroker host:
+
+```
+npm ci && npm pack
+scp iobroker.kindledashboard-0.1.0.tgz <host>:/tmp/
+```
+
+On the ioBroker host, install it and create an instance. Port 8090 lets it run beside the Python server:
+
+```
+iobroker url /tmp/iobroker.kindledashboard-0.1.0.tgz
+iobroker add kindledashboard --port 8090
+```
+
+Then open the instance settings in the admin. Choose the history instance (empty = the system's
+default history) and enter the Grafana token and the iCloud app-specific password if you use those widgets.
+Dashboards refer to them as `$grafana_token` and `$icloud_app_password`, as before.
+
+### Take over existing dashboards
+
+```
+sudo cp /opt/kindledashboard/config/dashboards/*.json /opt/iobroker/iobroker-data/kindledashboard.0/dashboards/
+sudo chown iobroker: /opt/iobroker/iobroker-data/kindledashboard.0/dashboards/*.json
+```
+
+They work as they are: `measurement` accepts a data point ID or the alias a data point is
+logged under, and the heat pump's data points are now settings of its widgets, preset to
+the names used so far. Compare `http://<host>:8090/dash/<name>.png` with the old picture.
+
+To switch over: `sudo systemctl disable --now kindledashboard`, then set the adapter's port to 8080.
+The Kindle needs no change. The way back is the reverse.
+
+### Access
+
+`/dash`, `/tap` and `/health` are open, because the Kindle cannot log in. Editor and API
+answer only through the admin, which lets administrators pass. If the admin has no login, so has the
+editor. To use the editor directly at `http://<host>:<port>/editor`, set an editor password in the settings.
+
+### Differences from the Python server
+
+- `custom_font_url` in a theme is ignored; only the bundled fonts are used, which have no
+  Chinese, Japanese or Korean characters.
+- `POST /api/dashboards` takes JSON (`{"name": "kitchen"}`) instead of a form.
+
+### Develop
+
+```
+npm run check             # types
+npm test                  # unit tests, no network
+npm run test:integration  # starts the built adapter under a real js-controller (downloads it)
+```
+
+`src/` holds the code, `assets/` templates, fonts and the editor, `admin/` the settings page.
+A widget is one object in `src/widgets/`, registered in `src/widgets/index.ts`, with a template in `assets/templates/widgets/`.
+
+# Python server
+
 ## Built-in widgets
 
 - **clock** — current time and date
