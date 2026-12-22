@@ -1,0 +1,73 @@
+{
+  "type": "panel",
+  "i18n": false,
+  "items": {
+    "historyInstance": {
+      "type": "instance",
+      "adapter": "_dataSources",
+      "allowDeactivate": true,
+      "newLine": true,
+      "label": { "en": "History instance", "de": "History-Instanz" },
+      "help": {
+        "en": "Where charts read their data, for example influxdb.0. Empty: the default history of the system settings.",
+        "de": "Woher Diagramme ihre Daten lesen, zum Beispiel influxdb.0. Leer: die Standard-History der Systemeinstellungen."
+      },
+      "xs": 12, "sm": 12, "md": 6, "lg": 6, "xl": 6
+    },
+    "_network": {
+      "type": "header",
+      "size": 4,
+      "newLine": true,
+      "text": { "en": "Web server for the Kindle", "de": "Webserver für den Kindle" }
+    },
+    "bind": {
+      "type": "ip",
+      "listenOnAllPorts": true,
+      "newLine": true,
+      "label": { "en": "IP address", "de": "IP-Adresse" },
+      "xs": 12, "sm": 12, "md": 4, "lg": 4, "xl": 4
+    },
+    "port": {
+      "type": "port",
+      "min": 1024,
+      "max": 65535,
+      "label": { "en": "Port", "de": "Port" },
+      "help": {
+        "en": "The Kindle loads http://<address>:<port>/dash/<name>.png",
+        "de": "Der Kindle lädt http://<Adresse>:<Port>/dash/<Name>.png"
+      },
+      "xs": 12, "sm": 12, "md": 4, "lg": 4, "xl": 4
+    },
+    "_passwords": {
+      "type": "header",
+      "size": 4,
+      "newLine": true,
+      "text": { "en": "Passwords", "de": "Passwörter" }
+    },
+    "editorPassword": {
+      "type": "password",
+      "visible": true,
+      "newLine": true,
+      "label": { "en": "Editor password (optional)", "de": "Editor-Passwort (optional)" },
+      "help": {
+        "en": "Only for opening the editor directly by its port. The tab in the admin works without it.",
+        "de": "Nur, um den Editor direkt über seinen Port zu öffnen. Der Tab im Admin geht ohne."
+      },
+      "xs": 12, "sm": 12, "md": 4, "lg": 4, "xl": 4
+    },
+    "grafanaToken": {
+      "type": "password",
+      "visible": true,
+      "label": { "en": "Grafana token", "de": "Grafana-Token" },
+      "help": { "en": "Used by widgets as $grafana_token", "de": "In Kacheln als $grafana_token" },
+      "xs": 12, "sm": 12, "md": 4, "lg": 4, "xl": 4
+    },
+    "icloudPassword": {
+      "type": "password",
+      "visible": true,
+      "label": { "en": "iCloud app-specific password", "de": "Anwendungsspezifisches iCloud-Passwort" },
+      "help": { "en": "Used by widgets as $icloud_app_password", "de": "In Kacheln als $icloud_app_password" },
+      "xs": 12, "sm": 12, "md": 4, "lg": 4, "xl": 4
+    }
+  }
+}

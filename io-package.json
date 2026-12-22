@@ -1,0 +1,51 @@
+{
+  "common": {
+    "name": "kindledashboard",
+    "version": "0.1.0",
+    "news": {
+      "0.1.0": {
+        "en": "First version as an ioBroker adapter",
+        "de": "Erste Version als ioBroker-Adapter"
+      }
+    },
+    "titleLang": { "en": "Kindle Dashboard", "de": "Kindle Dashboard" },
+    "desc": {
+      "en": "Shows ioBroker data, weather and calendar on an e-ink Kindle, with a dashboard editor",
+      "de": "Zeigt ioBroker-Daten, Wetter und Kalender auf einem E-Ink-Kindle, mit Dashboard-Editor"
+    },
+    "authors": ["Jan"],
+    "keywords": ["kindle", "e-ink", "dashboard"],
+    "licenseInformation": { "type": "free" },
+    "platform": "Javascript/Node.js",
+    "icon": "kindledashboard.svg",
+    "enabled": true,
+    "loglevel": "info",
+    "tier": 3,
+    "mode": "daemon",
+    "type": "visualization",
+    "compact": false,
+    "connectionType": "local",
+    "dataSource": "poll",
+    "dataFolder": "kindledashboard.%INSTANCE%",
+    "adminUI": { "config": "json" },
+    "adminTab": {
+      "name": { "en": "Kindle Dashboard", "de": "Kindle Dashboard" },
+      "link": "%protocol%://%ip%:%port%/editor",
+      "proxy": true
+    },
+    "dependencies": [{ "js-controller": ">=7.0.7" }],
+    "globalDependencies": [{ "admin": ">=8.3.0" }]
+  },
+  "native": {
+    "port": 8080,
+    "bind": "0.0.0.0",
+    "historyInstance": "",
+    "editorPassword": "",
+    "grafanaToken": "",
+    "icloudPassword": ""
+  },
+  "encryptedNative": ["editorPassword", "grafanaToken", "icloudPassword"],
+  "protectedNative": ["editorPassword", "grafanaToken", "icloudPassword"],
+  "objects": [],
+  "instanceObjects": []
+}

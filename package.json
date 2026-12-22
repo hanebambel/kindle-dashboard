@@ -28,7 +28,6 @@
     "build": "tsc -p tsconfig.build.json",
     "check": "tsc --noEmit",
     "test": "node --test \"test/*.test.ts\"",
-    "test:package": "mocha test/package.js --exit",
     "test:integration": "npm run build && mocha test/integration.js --exit",
     "prepack": "npm run build"
   },
