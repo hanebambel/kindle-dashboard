@@ -1,0 +1,103 @@
+/* Widget styles shared by dashboard.html and zoom.html (zoom scales --font-scale). */
+.widget { flex: 1; padding: calc(var(--cell-padding) + 2px); overflow: hidden; }
+.widget-clock { text-align: center; }
+.clock-time { font-size: calc(64px * var(--font-scale)); font-weight: 700; line-height: 1; }
+.clock-date { font-size: calc(22px * var(--font-scale)); margin-top: 4px; }
+.widget-error { color: #000; font-size: calc(14px * var(--font-scale)); padding: 8px;
+                display: flex; align-items: center; justify-content: center; }
+.weather-now { display: flex; align-items: center; gap: 12px; }
+.weather-icon { flex: 0 0 auto; line-height: 0; }
+.weather-icon svg { width: calc(56px * var(--font-scale)); height: calc(56px * var(--font-scale)); }
+.weather-temp { font-size: calc(48px * var(--font-scale)); font-weight: 700; line-height: 1; }
+/* The place name sits beside the temperature, where the line has room. A name wider
+   than the tile continues on a short line below. A long name also widens the text
+   block: in a narrow tile the block then drops below the icon and needs one more row. */
+.weather-place { font-size: calc(18px * var(--font-scale)); line-height: 1.1; }
+.weather-label { font-size: calc(18px * var(--font-scale)); }
+/* Today's sun times fill the right of the top row; where they do not fit (narrow
+   tile, zoom view) the row wraps and they go below. */
+.weather-now { flex-wrap: wrap; }
+.weather-sun { margin-left: auto; display: table; border-spacing: calc(10px * var(--font-scale)) 0; }
+.weather-sun-stat { display: table-cell; text-align: center; white-space: nowrap; font-size: calc(13px * var(--font-scale)); }
+.weather-sun-value { font-weight: 700; line-height: 1.1; font-size: calc(20px * var(--font-scale)); }
+.weather-forecast { display: table; table-layout: fixed; border-spacing: 8px 0; width: calc(100% + 16px); margin: 8px -8px 0; }
+.weather-day { display: table-cell; border: var(--border); padding: var(--cell-padding); font-size: calc(12px * var(--font-scale)); text-align: center; }
+.weather-day-icon { line-height: 0; margin-bottom: 2px; }
+.weather-day-icon svg { width: calc(28px * var(--font-scale)); height: calc(28px * var(--font-scale)); }
+.weather-day-temps { font-weight: 700; margin-bottom: 2px; }
+.weather-day-date { color: #000; opacity: 0.8; }
+.widget-iobroker { text-align: center; }
+.iobroker-label { font-size: calc(14px * var(--font-scale)); }
+.iobroker-value { font-size: calc(40px * var(--font-scale)); font-weight: 700; }
+.widget-heatpump { display: flex; flex-direction: column; justify-content: space-between; }
+.hp-title { font-size: calc(14px * var(--font-scale)); font-weight: 700; }
+.hp-stale { font-weight: 400; }
+.hp-row { display: table; width: 100%; }
+/* Spacing is tuned so all three rows fit a 12x3 tile; check that size after changing it. */
+.hp-temps { border-top: var(--divider); margin-top: calc(2px * var(--font-scale)); padding-top: calc(4px * var(--font-scale)); }
+.hp-stat { display: table-cell; width: 33%; text-align: center; }
+.hp-energy .hp-stat { width: 50%; }
+.hp-value { font-weight: 700; line-height: 1.1; white-space: nowrap; font-size: calc(24px * var(--font-scale)); }
+.hp-main .hp-value { font-size: calc(36px * var(--font-scale)); }
+.hp-label { font-size: calc(13px * var(--font-scale)); }
+/* The plot is pinned to the tile edges; its SVG and tick labels use percentages of it. */
+.widget-graph { position: relative; }
+.graph-head { position: relative; overflow: hidden; white-space: nowrap; font-weight: 700;
+              font-size: calc(14px * var(--font-scale)); line-height: calc(22px * var(--font-scale)); }
+/* The value sits on top of the title's right end, so a long title is cut off, not wrapped. */
+.graph-now { position: absolute; top: 0; right: 0; padding-left: 8px; background: #fff;
+             font-size: calc(20px * var(--font-scale)); }
+.graph-stale { font-weight: 400; }
+.graph-plot { position: absolute; top: calc(34px * var(--font-scale)); bottom: calc(22px * var(--font-scale));
+              left: calc(38px * var(--font-scale)); right: calc(16px * var(--font-scale)); }
+.graph-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.graph-base, .graph-hline { position: absolute; left: 0; right: 0; height: 1px; margin-top: -0.5px; }
+.graph-base { background: #000; }
+.graph-hline { background: repeating-linear-gradient(90deg, #000 0 1px, transparent 1px 4px); }
+.graph-y, .graph-x { position: absolute; font-size: calc(11px * var(--font-scale)); line-height: 1; }
+.graph-y { right: 100%; margin-right: 4px; margin-top: calc(-5px * var(--font-scale)); }
+.graph-x { top: 100%; margin-top: 4px; width: calc(60px * var(--font-scale));
+           margin-left: calc(-30px * var(--font-scale)); text-align: center; }
+/* Seven day slots of 1/7 of the plot each; the bar takes the middle 56 % of its slot.
+   Used by heatpump_week.html and daylight.html. */
+.widget-hpweek { position: relative; }
+/* The title's size, not the graph's headline size: both must fit one line in the zoom view. */
+.hpweek-avg-label { font-size: calc(14px * var(--font-scale)); }
+.hpweek-plot { position: absolute; top: calc(50px * var(--font-scale)); bottom: calc(24px * var(--font-scale));
+               left: calc(8px * var(--font-scale)); right: calc(8px * var(--font-scale)); border-bottom: 1px solid #000; }
+.hpweek-bar { position: absolute; bottom: 0; width: 8%; margin-left: 3.14%; box-sizing: border-box;
+              background: #000; border-radius: 3px 3px 0 0; }
+/* Today is still running: an outline, so it does not read as a low day. */
+.hpweek-today { background: #fff; border: 2px solid #000; border-bottom: 0; }
+.hpweek-avg { position: absolute; left: 0; right: 0; border-top: 1px dashed #000; }
+.hpweek-value, .hpweek-day { position: absolute; width: 14.28%; text-align: center; line-height: 1;
+                             white-space: nowrap; font-size: calc(12px * var(--font-scale)); }
+.hpweek-value { font-weight: 700; margin-bottom: calc(3px * var(--font-scale)); }
+.hpweek-value span { background: #fff; padding: 0 2px; }
+.hpweek-day { top: 100%; margin-top: calc(5px * var(--font-scale)); }
+.hpweek-day-today { font-weight: 700; }
+/* daylight.html: sunrise and sunset under each day label need more room below the plot. */
+.hpweek-plot.daylight-plot { bottom: calc(50px * var(--font-scale)); }
+.daylight-sun { font-weight: 400; font-size: calc(12px * var(--font-scale)); line-height: 1.15;
+                margin-top: calc(3px * var(--font-scale)); }
+.widget.widget-grafana { padding: 0; }
+.widget-grafana { display: flex; align-items: stretch; justify-content: stretch; }
+.widget-grafana img { display: block; }
+/* Agenda: one date box per day on the left, its events beside it. */
+.calendar-header { font-size: calc(14px * var(--font-scale)); font-weight: 700; margin-bottom: calc(2px * var(--font-scale)); }
+.calendar-table { width: 100%; border-collapse: collapse; }
+/* Row height is tuned so five events fit a 12x4 tile; check that size after changing it. */
+.calendar-table td { padding: calc(2px * var(--font-scale)) 0; vertical-align: middle; }
+.calendar-table tr.cal-new-day td { border-top: var(--divider); }
+.calendar-table tr:first-child td { border-top: none; }
+.cal-day { width: calc(62px * var(--font-scale)); }
+.cal-daybox { width: calc(52px * var(--font-scale)); padding: calc(1px * var(--font-scale)) 0;
+              border: 1px solid #000; text-align: center; }
+.cal-daynum { font-size: calc(20px * var(--font-scale)); font-weight: 700; line-height: 1; }
+.cal-dayname { font-size: calc(10px * var(--font-scale)); line-height: 1.2; white-space: nowrap; }
+.cal-today { background: #000; color: #fff; }
+.cal-summary { font-size: calc(16px * var(--font-scale)); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.cal-time { font-size: calc(12px * var(--font-scale)); line-height: 1.2; }
+.cal-relative { width: calc(86px * var(--font-scale)); text-align: right; white-space: nowrap;
+                font-size: calc(12px * var(--font-scale)); }
+.cal-empty { font-size: calc(14px * var(--font-scale)); }

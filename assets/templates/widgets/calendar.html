@@ -1,0 +1,28 @@
+<div class="widget widget-calendar">
+  <div class="calendar-header">{{ header }}</div>
+  {% if events %}
+  <table class="calendar-table">
+    <tbody>
+      {% for ev in events %}
+        <tr{% if ev.new_day %} class="cal-new-day"{% endif %}>
+          <td class="cal-day">
+            {% if ev.new_day %}
+              <div class="cal-daybox{% if ev.today %} cal-today{% endif %}">
+                <div class="cal-daynum">{{ ev.day_number }}</div>
+                <div class="cal-dayname">{{ ev.day_name }}</div>
+              </div>
+            {% endif %}
+          </td>
+          <td class="cal-event">
+            <div class="cal-summary">{{ ev.summary }}</div>
+            {% if ev.time %}<div class="cal-time">{{ ev.time }}</div>{% endif %}
+          </td>
+          <td class="cal-relative">{% if ev.new_day %}{{ ev.relative }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <div class="cal-empty">{{ empty_label }}</div>
+  {% endif %}
+</div>

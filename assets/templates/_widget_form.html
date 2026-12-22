@@ -1,0 +1,43 @@
+<form id="widget-form" data-wid="{{ widget.id }}" novalidate>
+  <div class="widget-head">
+    <h3>{{ widget.type }}</h3>
+    <span class="wid">{{ widget.id }}</span>
+    <button class="btn btn-ghost btn-icon" type="button" data-remove="{{ widget.id }}" aria-label="Remove widget">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+    </button>
+  </div>
+  {% for key, prop in schema.properties %}
+    {% set value = values[key] %}
+    {% set id = 'cfg-' ~ key %}
+    {% if prop.type == 'boolean' %}
+      <label class="field-check"><input type="checkbox" id="{{ id }}" name="{{ key }}"{% if value %} checked{% endif %}> {{ prop.title or key }}</label>
+    {% else %}
+      <label class="field" for="{{ id }}">
+        <span>{{ prop.title or key }}{% if key in required %} <span class="req" aria-hidden="true">*</span>{% endif %}</span>
+        {% if prop.enum %}
+          <select id="{{ id }}" name="{{ key }}">
+            {% for option in prop.enum %}
+              <option value="{{ option }}"{% if value == option %} selected{% endif %}>{{ prop.enum_titles[loop.index0] or option }}</option>
+            {% endfor %}
+          </select>
+        {% elif prop.type == 'integer' or prop.type == 'number' %}
+          <input type="number" id="{{ id }}" name="{{ key }}" value="{{ value }}"
+                 step="{{ '1' if prop.type == 'integer' else 'any' }}"
+                 {%- if prop.minimum is defined %} min="{{ prop.minimum }}"{% endif %}
+                 {%- if prop.maximum is defined %} max="{{ prop.maximum }}"{% endif %}
+                 {%- if key in required %} required{% endif %}>
+        {% else %}
+          {# Password fields stay readable while they hold a $reference to the instance settings. #}
+          <input type="{{ 'password' if key in hidden else 'text' }}"
+                 id="{{ id }}" name="{{ key }}" value="{{ value }}" autocomplete="off" spellcheck="false"
+                 {%- if prop.format == 'iob-state' or prop.format == 'iob-history' %} list="{{ id }}-list" data-points="{{ prop.format }}" placeholder="Type to search ioBroker"{% endif %}
+                 {%- if key in required %} required{% endif %}>
+          {% if prop.format == 'iob-state' or prop.format == 'iob-history' %}<datalist id="{{ id }}-list"></datalist>{% endif %}
+        {% endif %}
+      </label>
+    {% endif %}
+  {% endfor %}
+  {% if has_password %}
+    <p class="hint"><code>$grafana_token</code> and <code>$icloud_app_password</code> stand for the passwords in the settings of the adapter instance.</p>
+  {% endif %}
+</form>

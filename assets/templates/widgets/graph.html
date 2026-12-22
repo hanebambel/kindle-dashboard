@@ -1,0 +1,20 @@
+<div class="widget widget-graph">
+  <div class="graph-head"><span class="graph-now">{{ now }}</span>{{ title }}{% if stale %} <span class="graph-stale">&#9888; {{ stale }}</span>{% endif %}</div>
+  <div class="graph-plot">
+    {# Grid lines are boxes, not SVG lines: the renderer cuts an SVG off at its edge, which would
+       halve the top and bottom line. #}
+    {% for t in y_ticks %}<div class="{{ 'graph-base' if loop.first else 'graph-hline' }}" style="top: {{ t.top }}%"></div>{% endfor %}
+    {# No viewBox: the SVG takes the plot's pixel size and all coordinates are
+       percentages, so the stroke keeps its width at every tile size. #}
+    <svg xmlns="http://www.w3.org/2000/svg">
+      <g stroke="#000" stroke-width="1">
+        {% for t in x_ticks %}<line x1="{{ t.left }}%" y1="100%" x2="{{ t.left }}%" y2="0" stroke-dasharray="1 3"/>{% endfor %}
+      </g>
+      <g stroke="#000" stroke-width="2" stroke-linecap="round">
+        {% for s in segments %}<line x1="{{ s.x1 }}%" y1="{{ s.y1 }}%" x2="{{ s.x2 }}%" y2="{{ s.y2 }}%"/>{% endfor %}
+      </g>
+    </svg>
+    {% for t in y_ticks %}<span class="graph-y" style="top: {{ t.top }}%">{{ t.label }}</span>{% endfor %}
+    {% for t in x_ticks %}<span class="graph-x" style="left: {{ t.left }}%">{{ t.label }}</span>{% endfor %}
+  </div>
+</div>
