@@ -51,13 +51,14 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
     const chunks: Buffer[] = [];
     let size = 0;
-    // Without destroyOnReturn a refused request would lose its connection before the answer.
-    for await (const chunk of req.iterator({ destroyOnReturn: false }) as AsyncIterable<Buffer>) {
+    for await (const chunk of req as AsyncIterable<Buffer>) {
         size += chunk.length;
-        if (size > MAX_BODY) {
-            throw new HttpError(413, 'request too large');
-        }
-        chunks.push(chunk);
+        if (size <= MAX_BODY) {
+            chunks.push(chunk);
+        } // else read on without keeping it: answering halfway would break the connection
+    }
+    if (size > MAX_BODY) {
+        throw new HttpError(413, 'request too large');
     }
     let value: unknown;
     try {
