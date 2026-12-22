@@ -20,11 +20,15 @@ dithering (per dashboard: `"dither": "gray16"` (default), `"fs"` for pure black/
 ## ioBroker adapter (TypeScript, replaces the server below)
 
 This branch also contains the same dashboard as an ioBroker adapter: charts read any logged
-data point through the history adapter (influxdb, history, sql), and the editor is a tab in
+data point through ioBroker's history interface, and the editor is a tab in
 the ioBroker admin. No InfluxDB address, simple-api or Python is needed. The Python server described further down is
 unchanged and stays until the adapter has proven itself on the Kindle.
 
 Needs Node.js 22.18 or newer, js-controller 7.0.7, admin 8.3.0, and on a Raspberry Pi a 64-bit system.
+Check with `node -v`, `iobroker version`, `iobroker version admin` and `uname -m` (`aarch64`).
+
+Tested so far on macOS with js-controller 8.0.2, admin 8.3.27 and history 5.5.0. Still to be
+tested: the influxdb adapter, a Raspberry Pi, and the calendar with a real iCloud account.
 
 ### Install
 
@@ -44,7 +48,8 @@ iobroker add kindledashboard --port 8090
 
 Then open the instance settings in the admin. Choose the history instance (empty = the system's
 default history) and enter the Grafana token and the iCloud app-specific password if you use those widgets.
-Dashboards refer to them as `$grafana_token` and `$icloud_app_password`, as before.
+Dashboards refer to them as `$grafana_token` and `$icloud_app_password`. Other names from
+`config/secrets.json` are not known to the adapter.
 
 ### Take over existing dashboards
 
@@ -53,7 +58,7 @@ sudo cp /opt/kindledashboard/config/dashboards/*.json /opt/iobroker/iobroker-dat
 sudo chown iobroker: /opt/iobroker/iobroker-data/kindledashboard.0/dashboards/*.json
 ```
 
-They work as they are: `measurement` accepts a data point ID or the alias a data point is
+No change is needed: `measurement` accepts a data point ID or the alias a data point is
 logged under, and the heat pump's data points are now settings of its widgets, preset to
 the names used so far. Compare `http://<host>:8090/dash/<name>.png` with the old picture.
 

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { inflateSync } from 'node:zlib';
 import { errorPng, Renderer, toGrayPng } from '../src/render.ts';
-import { newDashboard, type Dashboard, type Tile } from '../src/store.ts';
+import { newDashboard, Store, type Dashboard, type Tile } from '../src/store.ts';
+import { WIDGETS } from '../src/widgets/index.ts';
 import { PRESETS } from '../src/theme.ts';
 import { HOUR } from '../src/source.ts';
 
@@ -79,4 +80,13 @@ test('zoom: larger font and the way back in the language of the dashboard', asyn
 
 test('the error picture', async () => {
     assert.ok(dark(decode(await errorPng('Boom <x>')).pixels) > 500);
+});
+
+test('a dashboard file of the Python server works unchanged', async () => {
+    const dir = new URL('../config/dashboards/', import.meta.url).pathname;
+    const old = new Store(dir, type => WIDGETS.has(type)).load('example');
+    old.widgets = old.widgets.filter(w => !['weather', 'daylight', 'calendar', 'grafana'].includes(w.type)); // no network
+    assert.ok(old.widgets.length);
+    assert.doesNotMatch(await renderer.html(old), /unknown widget|not configured/);
+    assert.equal(decode(await renderer.png(old)).w, 758);
 });

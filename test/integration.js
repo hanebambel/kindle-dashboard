@@ -1,5 +1,6 @@
 // Starts the built adapter under a real js-controller.
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import path from 'node:path';
 import { tests } from '@iobroker/testing';
 
@@ -18,7 +19,7 @@ tests.integration(path.join(import.meta.dirname, '..'), {
             before(async function () {
                 this.timeout(60_000);
                 harness = getHarness();
-                await harness.changeAdapterConfig('kindledashboard', { native: { port: PORT, grafanaToken: 'geheim' } });
+                await harness.changeAdapterConfig('kindledashboard', { native: { port: PORT } });
                 await harness.objects.setObjectAsync('x.0.temp', {
                     type: 'state',
                     common: { name: { en: 'Garden', de: 'Garten' }, type: 'number', unit: '°C', role: 'value', read: true, write: false },
@@ -64,6 +65,44 @@ tests.integration(path.join(import.meta.dirname, '..'), {
                 await assert.rejects(get('/health'));
                 assert.deepEqual(harness.getLogs('error'), []);
             }).timeout(20_000);
+        });
+
+        suite('Encrypted settings', getHarness => {
+            it('arrive in clear text: editor password and Grafana token', async () => {
+                const harness = getHarness();
+                let token;
+                const grafana = createServer((req, res) => {
+                    token = req.headers.authorization;
+                    res.writeHead(200, { 'Content-Type': 'image/png' }).end('x');
+                });
+                await new Promise(resolve => grafana.listen(0, '127.0.0.1', resolve));
+                await harness.changeAdapterConfig('kindledashboard', {
+                    native: { port: PORT, editorPassword: 'tür', grafanaToken: 'geheim' },
+                });
+                const stored = (await harness.objects.getObjectAsync('system.adapter.kindledashboard.0')).native;
+                assert.notEqual(stored.grafanaToken, 'geheim');
+                await harness.startAdapterAndWait();
+                for (let i = 0; i < 50 && !(await get('/health').catch(() => null)); i++) {
+                    await new Promise(resolve => setTimeout(resolve, 200));
+                }
+                const login = pw => ({ Authorization: `Basic ${Buffer.from(`x:${pw}`).toString('base64')}` });
+                assert.equal((await get('/editor', login('falsch'))).status, 401);
+                assert.equal((await get('/editor', login('tür'))).status, 200);
+
+                await send('POST', '/api/dashboards', { name: 'g' });
+                const config = {
+                    base_url: `http://127.0.0.1:${grafana.address().port}`,
+                    dashboard_uid: 'u',
+                    dashboard_slug: 's',
+                    panel_id: 1,
+                };
+                await send('PUT', '/api/dashboards/g/layout', {
+                    widgets: [{ id: 'a', type: 'grafana', pos: { x: 0, y: 0, w: 6, h: 4 }, config }],
+                });
+                await get('/preview/g', PROXY);
+                grafana.close();
+                assert.equal(token, 'Bearer geheim');
+            }).timeout(60_000);
         });
     },
 });
