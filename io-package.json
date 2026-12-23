@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "kindledashboard",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "news": {
+      "0.1.1": {
+        "en": "Charts and heat pump: choose the measurement from a list of all logged values",
+        "de": "Diagramme und Wärmepumpe: Messwert aus einer Liste aller protokollierten Werte wählen"
+      },
       "0.1.0": {
         "en": "First version as an ioBroker adapter",
         "de": "Erste Version als ioBroker-Adapter"

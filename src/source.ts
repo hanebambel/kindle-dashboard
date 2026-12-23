@@ -9,6 +9,8 @@ export interface DataPoint {
     id: string;
     name: string;
     unit: string;
+    /** Name it is logged under (the measurement in InfluxDB), if that is not its id. */
+    alias?: string;
 }
 
 export interface Source {
@@ -23,7 +25,7 @@ export interface Source {
     history(id: string, start: number, end: number, step: number): Promise<Point[]>;
     /** Latest reading of a data point or alias; null if there is none. */
     last(id: string): Promise<{ ts: number; val: number } | null>;
-    /** Data points whose id or name contains all words of `search`. */
+    /** Data points whose id, name or alias contains all words of `search`: all logged numbers, or some of any kind. */
     datapoints(search: string, loggedNumbersOnly: boolean): Promise<DataPoint[]>;
 }
 

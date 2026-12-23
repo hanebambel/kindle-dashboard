@@ -4,6 +4,7 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const NAME = document.body.dataset.dashboard;
 const API = NAME ? `api/dashboards/${encodeURIComponent(NAME)}` : null;
 const COLS = 12, ROWS = 16;
+const OTHER = '\0other'; // no data point can have this id
 
 // ---------- feedback ----------
 let toastTimer;
@@ -130,7 +131,10 @@ async function select(id) {
   }
   $('#widget-section').open = true;
   try {
-    box.innerHTML = await api('GET', `/widgets/${encodeURIComponent(id)}/config-form`);
+    const html = await api('GET', `/widgets/${encodeURIComponent(id)}/config-form`);
+    if (selected !== id) return; // another widget was clicked meanwhile
+    box.innerHTML = html;
+    await addMeasurementBoxes(box);
   } catch (err) {
     toast(err.message);
   }
@@ -220,6 +224,34 @@ document.addEventListener('change', (e) => {
     configs[id] = res.config;
   });
 });
+
+// Fields for logged values get a box listing all of them. The text field stays the one that is saved. It shows
+// only for "Other name", e.g. an old measurement that no data point is logged under any more.
+async function addMeasurementBoxes(box) {
+  const inputs = box.querySelectorAll('[data-points="iob-history"]');
+  if (!inputs.length) return;
+  const res = await fetch('api/datapoints?logged=1');
+  const points = res.ok ? await res.json() : [];
+  if (!points.length) return; // nothing to choose from: the text field remains
+  const options = points
+    .map(p => ({ ...p, label: (p.alias || p.id) + (p.name === p.id ? '' : ` – ${p.name}`) + (p.unit ? ` (${p.unit})` : '') }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  for (const input of inputs) {
+    const select = document.createElement('select');
+    select.id = input.id + '-select';
+    select.append(new Option('Choose a measurement…', ''), ...options.map(p => new Option(p.label, p.id)), new Option('Other name…', OTHER));
+    const current = options.find(p => p.id === input.value) ?? options.find(p => p.alias === input.value);
+    select.value = current ? current.id : input.value ? OTHER : '';
+    input.hidden = select.value !== OTHER;
+    select.addEventListener('change', (e) => {
+      input.hidden = select.value !== OTHER;
+      if (input.hidden) input.value = select.value; // the form's change listener saves it
+      else { e.stopPropagation(); input.focus(); input.select(); }
+    });
+    input.closest('label').htmlFor = select.id;
+    input.before(select);
+  }
+}
 
 // Data point fields suggest matching ioBroker data points while typing.
 let searchTimer;

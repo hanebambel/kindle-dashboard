@@ -117,6 +117,7 @@ class IoBrokerSource implements Source {
                 const logging = common.custom?.[this.historyInstance] as { enabled?: boolean; aliasId?: string } | undefined;
                 return {
                     ...point,
+                    ...(logging?.enabled && logging.aliasId && { alias: logging.aliasId }),
                     search: `${id} ${point.name} ${logging?.aliasId ?? ''}`.toLowerCase(),
                     loggedNumber: Boolean(logging?.enabled) && ['number', 'mixed', undefined].includes(common.type),
                 };
@@ -126,8 +127,8 @@ class IoBrokerSource implements Source {
         const words = search.toLowerCase().split(/\s+/).filter(Boolean);
         return this.points.all
             .filter(p => (!loggedNumbersOnly || p.loggedNumber) && words.every(word => p.search.includes(word)))
-            .slice(0, MAX_SUGGESTIONS)
-            .map(({ id, name, unit }) => ({ id, name, unit }));
+            .slice(0, loggedNumbersOnly ? undefined : MAX_SUGGESTIONS) // the editor lists every logged number
+            .map(({ id, name, unit, alias }) => ({ id, name, unit, ...(alias && { alias }) }));
     }
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "iobroker.kindledashboard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Grayscale dashboards for Kindle e-readers, arranged in the ioBroker admin",
   "author": {
     "name": "Jan"

@@ -47,7 +47,7 @@ export const graph: Widget = {
     schema: {
         required: ['measurement'],
         properties: {
-            measurement: { type: 'string', title: 'Data point (or its alias in the history)', format: 'iob-history' },
+            measurement: { type: 'string', title: 'Measurement', format: 'iob-history' },
             title: { type: 'string', title: 'Title (empty = name of the data point)' },
             unit: { type: 'string', title: 'Unit (empty = unit of the data point)' },
             hours: { type: 'integer', title: 'Time span (hours)', default: 24, minimum: 1, maximum: MAX_HOURS },

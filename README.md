@@ -36,13 +36,13 @@ On your computer, build the package and copy it to the ioBroker host:
 
 ```
 npm ci && npm pack
-scp iobroker.kindledashboard-0.1.0.tgz <host>:/tmp/
+scp iobroker.kindledashboard-0.1.1.tgz <host>:/tmp/
 ```
 
 On the ioBroker host, install it and create an instance. Port 8090 lets it run beside the Python server:
 
 ```
-iobroker url /tmp/iobroker.kindledashboard-0.1.0.tgz
+iobroker url /tmp/iobroker.kindledashboard-0.1.1.tgz
 iobroker add kindledashboard --port 8090
 ```
 
@@ -64,6 +64,12 @@ the names used so far. Compare `http://<host>:8090/dash/<name>.png` with the old
 
 To switch over: `sudo systemctl disable --now kindledashboard`, then set the adapter's port to 8080.
 The Kindle needs no change. The way back is the reverse.
+
+### Choose measurements
+
+Charts and heat pump tiles offer a list of all numbers the chosen history instance logs, by measurement name (the alias
+if there is one), data point name and unit. "Other name…" takes any other name, such as an old measurement
+no data point is logged under any more. A data point whose logging was just switched on appears within a minute.
 
 ### Access
 

@@ -56,7 +56,7 @@ test('dithering keeps the brightness; transparent is white', () => {
 test('a broken widget shows its error, the others stay', async () => {
     const html = await renderer.html(dash(tile('a', 'graph', { measurement: '<b>x' }), tile('b', 'graph', {}), tile('c', 'nope'), tile('d', 'clock')));
     assert.match(html, /no data for &lt;b&gt;x/);
-    assert.match(html, /not configured: Data point/);
+    assert.match(html, /not configured: Measurement/);
     assert.match(html, /unknown widget type: nope/);
     assert.match(html, /15:30/);
 });

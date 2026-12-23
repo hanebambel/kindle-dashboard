@@ -67,8 +67,8 @@ tests.integration(path.join(import.meta.dirname, '..'), {
             }).timeout(20_000);
         });
 
-        suite('Encrypted settings', getHarness => {
-            it('arrive in clear text: editor password and Grafana token', async () => {
+        suite('Settings', getHarness => {
+            it('passwords arrive in clear text, the history instance decides what is logged', async () => {
                 const harness = getHarness();
                 let token;
                 const grafana = createServer((req, res) => {
@@ -77,7 +77,15 @@ tests.integration(path.join(import.meta.dirname, '..'), {
                 });
                 await new Promise(resolve => grafana.listen(0, '127.0.0.1', resolve));
                 await harness.changeAdapterConfig('kindledashboard', {
-                    native: { port: PORT, editorPassword: 'tür', grafanaToken: 'geheim' },
+                    native: { port: PORT, editorPassword: 'tür', grafanaToken: 'geheim', historyInstance: 'history.0' },
+                });
+                await harness.objects.setObjectAsync('x.0.power', {
+                    type: 'state',
+                    common: {
+                        name: 'Power', type: 'number', unit: 'W', role: 'value', read: true, write: false,
+                        custom: { 'history.0': { enabled: true, aliasId: 'pump' } },
+                    },
+                    native: {},
                 });
                 const stored = (await harness.objects.getObjectAsync('system.adapter.kindledashboard.0')).native;
                 assert.notEqual(stored.grafanaToken, 'geheim');
@@ -88,6 +96,10 @@ tests.integration(path.join(import.meta.dirname, '..'), {
                 const login = pw => ({ Authorization: `Basic ${Buffer.from(`x:${pw}`).toString('base64')}` });
                 assert.equal((await get('/editor', login('falsch'))).status, 401);
                 assert.equal((await get('/editor', login('tür'))).status, 200);
+
+                assert.deepEqual(await (await get('/api/datapoints?q=pump&logged=1', PROXY)).json(), [
+                    { id: 'x.0.power', name: 'Power', unit: 'W', alias: 'pump' },
+                ]);
 
                 await send('POST', '/api/dashboards', { name: 'g' });
                 const config = {
