@@ -27,8 +27,8 @@ unchanged and stays until the adapter has proven itself on the Kindle.
 Needs Node.js 22.18 or newer, js-controller 7.0.7, admin 8.3.0, and on a Raspberry Pi a 64-bit system.
 Check with `node -v`, `iobroker version`, `iobroker version admin` and `uname -m` (`aarch64`).
 
-Tested so far on macOS with js-controller 8.0.2, admin 8.3.27 and history 5.5.0. Still to be
-tested: the influxdb adapter, a Raspberry Pi, and the calendar with a real iCloud account.
+Tested on macOS (js-controller 8.0.2, history 5.5.0) and on a 64-bit Raspberry Pi (Node 22.22.2,
+js-controller 7.2.5, admin 8.3.27), where the pictures match those of the Python server.
 
 ### Install
 
