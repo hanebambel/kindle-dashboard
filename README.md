@@ -149,8 +149,8 @@ the renderer is no longer offered as a plugin, so run it as a Docker container
 
 **Widget config.** Take `base_url`, `dashboard_uid` and `dashboard_slug` from
 the dashboard URL, e.g.
-`http://fuji:3000/d/80f95ab5-ae26-4e2d-afe4-934faaac4dde/heizung` →
-`http://fuji:3000`, `80f95ab5-…`, `heizung`. Panel IDs start at 1. You can see
+`http://raspberry:3000/d/80f95ab5-ae26-4e2d-afe4-934faaac4dde/heizung` →
+`http://raspberry:3000`, `80f95ab5-…`, `heizung`. Panel IDs start at 1. You can see
 a panel's ID under *Share → Link → Rendered image* (`panelId=` in the URL), or
 list all panels with:
 ```
