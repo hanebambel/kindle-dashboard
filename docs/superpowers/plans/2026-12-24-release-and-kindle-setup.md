@@ -8,7 +8,7 @@ Approved by the user on 2026-12-24, including the MIT licence. Design and plan i
 
 - **Install route:** the release carries `iobroker.kindledashboard-X.Y.Z.tgz`, the unchanged output of `npm pack`.
   ioBroker refuses release links on `github.com` ("Invalid URL", js-controller 7.2.5 and 8.0.2) but passes
-  `www.github.com` on to npm. Install and update were tried with js-controller 8.0.2 and another adapter's release.
+  `www.github.com` on to npm. Tried with the published v0.2.0: fresh install on js-controller 7.2.5, update from 0.1.1 on 8.0.2.
   The version must stay in the file name, because ioBroker reads the adapter name from `.<name>-<digits>`.
   Fallbacks: file upload in the admin, or `iobroker url <file>`.
 - **Rejected:** installing the repository itself (needs the name `ioBroker.kindledashboard` and a branch with built code);
@@ -22,9 +22,9 @@ Approved by the user on 2026-12-24, including the MIT licence. Design and plan i
 
 ## Tasks
 
-- [ ] **Config file for the Kindle:** `GET /api/dashboards/<name>/kindle.conf`, dialog, settings hint, tests
-- [ ] **Release check:** `scripts/release.ts` (version sync for `npm version`, check and notes for a tag), test
-- [ ] **Workflow:** `.github/workflows/ci.yml`; licence files; `make package` for the ZIP
-- [ ] **README:** adapter first, Kindle setup from the ZIP, how to release
-- [ ] **Publish:** push, green CI, `main`, tag `v0.2.0`, install the released file through its own link
+- [x] **Config file for the Kindle:** `GET /api/dashboards/<name>/kindle.conf`, dialog, settings hint, tests
+- [x] **Release check:** `scripts/release.ts` (version sync for `npm version`, check and notes for a tag), test
+- [x] **Workflow:** `.github/workflows/ci.yml`; licence files; `make package` for the ZIP
+- [x] **README:** adapter first, Kindle setup from the ZIP, how to release
+- [x] **Publish:** push, green CI, `main`, tag `v0.2.0`, install the released file through its own link
 - [ ] **On the Pi (user):** install `v0.2.0` with js-controller 7.2.5
