@@ -4,45 +4,29 @@ A single static Go binary for jailbroken Kindle Paperwhite 1/2. Polls the
 backend for the dashboard PNG, displays it with `eips`, and forwards touch
 events to `POST /tap/<name>`.
 
-## Build
-
-```bash
-make build
-```
-
-By default this uses `GOTOOLCHAIN=go1.19.13` to produce a binary that stays
-compatible with older Kindle kernels. Go 1.20+ switched the Linux runtime to
-`epoll_pwait`, which crashes on PW1/PW2 with `runtime: netpoll failed`.
-
-Produces `build/kindled` — a statically-linked ARMv7 binary suitable for PW1/PW2.
-
-If you want to override the toolchain explicitly:
-
-```bash
-GOTOOLCHAIN=go1.19.13 make build
-```
-
 ## Install on the Kindle
 
 1. Jailbreak your Kindle (https://kindlemodding.org/jailbreaking/).
 2. Install KUAL (https://www.mobileread.com/forums/showthread.php?t=203326).
-3. Copy this extension to the Kindle:
-   ```bash
-   # Connect Kindle via USB, then:
-   KINDLE=/Volumes/Kindle   # macOS path; Linux: /media/$USER/Kindle
-   mkdir -p $KINDLE/extensions/kindledashboard/bin
-   cp kual_extension/config.xml $KINDLE/extensions/kindledashboard/
-   cp kual_extension/menu.json  $KINDLE/extensions/kindledashboard/
-   cp kual_extension/bin/*.sh   $KINDLE/extensions/kindledashboard/bin/
-   cp build/kindled             $KINDLE/extensions/kindledashboard/bin/
-   cp config.example.conf       $KINDLE/kindledashboard.conf
-   ```
-4. Edit `/mnt/us/kindledashboard.conf` on the Kindle (the file you just
-   copied is at the root of the USB-visible drive). Set `server_url`,
-   `dashboard`, `device_id`, `poll_interval`. Optional: `light_level` (1-24,
-   default 10), the brightness a long press switches on, and `keep_awake`
-   (default 1, see "Power" below).
-5. Eject the Kindle. Open KUAL → "Kindle Dashboard" → "Start dashboard".
+3. Download [kindledashboard-kindle.zip](https://github.com/hanebambel/kindle-dashboard/releases/latest/download/kindledashboard-kindle.zip)
+   and unpack it. It contains one folder, `kindledashboard`.
+4. If a dashboard already runs on the Kindle, stop it (hold a finger on the screen for five seconds). Connect the Kindle by USB
+   and copy the folder `kindledashboard` into `extensions` on the Kindle drive. Do not replace `extensions` itself.
+5. Put `kindledashboard.conf` at the top level of the Kindle drive, not into a folder. The adapter's editor offers the
+   finished file under **Set up a Kindle**. Or copy `config.example.conf` from the ZIP there under that name and edit it:
+
+   | Setting | Meaning |
+   |---|---|
+   | `server_url` | address of the adapter, `http://<IP of ioBroker>:<port>`, without a slash at the end |
+   | `dashboard` | name of the dashboard |
+   | `device_id` | any name, different on each Kindle (it remembers which tile is enlarged) |
+   | `poll_interval` | seconds between two refreshes |
+   | `light_level` | optional, 1-24, default 10: brightness that a long press switches on |
+   | `keep_awake` | optional, default 1: see "Power" below |
+
+6. Eject the Kindle. Open KUAL → "Kindle Dashboard" → "Start dashboard".
+
+To update, repeat steps 3 and 4. The configuration stays, because it is not in that folder.
 
 ## Stopping the dashboard from the Kindle
 
@@ -131,6 +115,28 @@ start on started lab126_gui
 stop on stopping lab126_gui
 respawn
 exec /mnt/us/extensions/kindledashboard/bin/start.sh
+```
+
+## Build it yourself
+
+Only needed to change the client; releases contain the finished program.
+
+```bash
+make build
+```
+
+By default this uses `GOTOOLCHAIN=go1.19.13` to produce a binary that stays
+compatible with older Kindle kernels. Go 1.20+ switched the Linux runtime to
+`epoll_pwait`, which crashes on PW1/PW2 with `runtime: netpoll failed`.
+
+Produces `build/kindled` — a statically-linked ARMv7 binary suitable for PW1/PW2.
+
+`make package` also puts it with the KUAL files into `build/kindledashboard-kindle.zip`, the file of the releases.
+
+If you want to override the toolchain explicitly:
+
+```bash
+GOTOOLCHAIN=go1.19.13 make build
 ```
 
 ## What it does NOT do (v1)

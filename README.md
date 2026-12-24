@@ -1,57 +1,98 @@
 # kindledashboard
 
-A small FastAPI server that turns an old Kindle Paperwhite into a wall dashboard.
-You arrange widgets in a web editor, and the Kindle polls a URL on your LAN to
-display the rendered grayscale PNG.
+An ioBroker adapter that turns an old Kindle Paperwhite into a wall dashboard.
+You arrange widgets in an editor inside the ioBroker admin, and the Kindle fetches the
+rendered grayscale picture over your LAN.
 
 ```
-┌────────── Raspberry Pi ──────────┐         ┌──── Kindle ────┐
-│  kindledashboard (FastAPI)       │◀── PNG ─│  kindled (Go)  │
-│  /editor   /dash/<name>.png      │── tap ─▶│  KUAL launcher │
-└──────────────────────────────────┘         └────────────────┘
+┌────────── ioBroker ──────────┐         ┌──── Kindle ────┐
+│  kindledashboard (adapter)   │◀── PNG ─│  kindled (Go)  │
+│  editor    /dash/<name>.png  │── tap ─▶│  KUAL launcher │
+└──────────────────────────────┘         └────────────────┘
 ```
 
-Designed to run alongside iobroker + Grafana on a Pi 4 (no headless Chromium).
-HTML is rendered to PDF via [WeasyPrint](https://weasyprint.org/), rasterized
-with [pypdfium2](https://github.com/pypdfium2-team/pypdfium2), and
-post-processed by Pillow into the Kindle's 16 grey levels with Floyd–Steinberg
-dithering (per dashboard: `"dither": "gray16"` (default), `"fs"` for pure black/white, or `"none"`).
+Widgets: clock, weather, daylight, calendar (iCloud), single ioBroker values, charts of logged
+data points, heat pump, Grafana panels.
 
-## ioBroker adapter (TypeScript, replaces the server below)
-
-This branch also contains the same dashboard as an ioBroker adapter: charts read any logged
-data point through ioBroker's history interface, and the editor is a tab in
-the ioBroker admin. No InfluxDB address, simple-api or Python is needed. The Python server described further down is
-unchanged and stays until the adapter has proven itself on the Kindle.
+## Install
 
 Needs Node.js 22.18 or newer, js-controller 7.0.7, admin 8.3.0, and on a Raspberry Pi a 64-bit system.
 Check with `node -v`, `iobroker version`, `iobroker version admin` and `uname -m` (`aarch64`).
 
+1. Open the [latest release](https://github.com/hanebambel/kindle-dashboard/releases/latest) and copy the install address from its text.
+2. In the ioBroker admin open **Adapters**, switch on expert mode, press **Install from custom URL**
+   (the GitHub icon), choose the tab **Custom**, paste the address and install.
+3. Open the settings of the new instance. Choose the history instance (empty = the system's default history),
+   and enter the Grafana token and the iCloud app-specific password if you use those widgets.
+   Dashboards refer to them as `$grafana_token` and `$icloud_app_password`.
+
+The address starts with `https://www.github.com/`. Keep the `www.`: ioBroker refuses release files on `github.com`
+with "Invalid URL". If it does not work, there are two other ways:
+
+- Download `iobroker.kindledashboard-<version>.tgz` from the release and choose it in the tab **From file** of the same dialog.
+- Copy that file to the ioBroker host and run `iobroker url /path/to/iobroker.kindledashboard-<version>.tgz`,
+  then `iobroker add kindledashboard`.
+
+**Update:** the same steps with the address of the new release. Settings and dashboards stay. ioBroker does not report
+new versions of this adapter; on GitHub, *Watch → Custom → Releases* does.
+
 Tested on macOS (js-controller 8.0.2, history 5.5.0) and on a 64-bit Raspberry Pi (Node 22.22.2,
-js-controller 7.2.5, admin 8.3.27), where the pictures match those of the Python server.
+js-controller 7.2.5, admin 8.3.27).
 
-### Install
+## Set up a Kindle
 
-On your computer, build the package and copy it to the ioBroker host:
+Works with a Paperwhite 1 or 2. The button **Set up a Kindle** in the dashboard editor shows these steps too, with
+the configuration file already filled in.
 
-```
-npm ci && npm pack
-scp iobroker.kindledashboard-0.1.1.tgz <host>:/tmp/
-```
+1. [Jailbreak](https://kindlemodding.org/jailbreaking/) the Kindle and install the launcher
+   [KUAL](https://www.mobileread.com/forums/showthread.php?t=203326).
+2. Download [kindledashboard-kindle.zip](https://github.com/hanebambel/kindle-dashboard/releases/latest/download/kindledashboard-kindle.zip)
+   and unpack it. Connect the Kindle by USB and copy the folder `kindledashboard` into the folder `extensions` on the Kindle.
+   Do not replace `extensions` itself, or other extensions are lost.
+3. In the dashboard editor press **Set up a Kindle**, download `kindledashboard.conf` and put it at the top level of the Kindle
+   drive. Check that `server_url` holds the IP address of the ioBroker machine.
+4. Eject and unplug the Kindle, open KUAL, choose **Kindle Dashboard**, then **Start dashboard**.
 
-On the ioBroker host, install it and create an instance. Port 8090 lets it run beside the Python server:
+Tap a tile to enlarge it and "back" to return. Hold for one second to switch the light, for five seconds to stop the
+dashboard. Stop it before you connect the Kindle to a computer, and keep the Kindle on a charger: it does not sleep while
+the dashboard runs.
 
-```
-iobroker url /tmp/iobroker.kindledashboard-0.1.1.tgz
-iobroker add kindledashboard --port 8090
-```
+All settings, auto-start and troubleshooting: [`kindle_client/README.md`](kindle_client/README.md).
 
-Then open the instance settings in the admin. Choose the history instance (empty = the system's
-default history) and enter the Grafana token and the iCloud app-specific password if you use those widgets.
-Dashboards refer to them as `$grafana_token` and `$icloud_app_password`. Other names from
-`config/secrets.json` are not known to the adapter.
+## Building a dashboard
 
-### Take over existing dashboards
+Open the tab **Kindle Dashboard** in the ioBroker admin:
+
+1. Click **New** to create a dashboard.
+2. Click a widget type under **Add widget**; it lands in the first free spot.
+3. Drag and resize on the 12×16 grid (758×1024 px, the Kindle Paperwhite native size).
+   With a tile focused, arrow keys move it and <kbd>Del</kbd> removes it.
+4. Click a tile to edit its config in the side panel.
+
+Under **Language on the Kindle** choose English or Deutsch for the texts the widgets
+render (dates, weather, labels). Everything saves automatically. The canvas shows the real rendered PNG (the same
+image the Kindle gets) behind the grid, and it refreshes after every change.
+
+Dashboards are plain JSON files in `iobroker-data/kindledashboard.0/dashboards/`. Editing them by
+hand is also fine. You can create several (`morning`, `evening`, `livingroom`, …), one per Kindle or more.
+
+For the **grafana** widget, Grafana needs an image renderer: see [Grafana widget setup](#grafana-widget-setup).
+
+## Choose measurements
+
+Charts and heat pump tiles offer a list of all numbers the chosen history instance logs, by measurement name (the alias
+if there is one), data point name and unit. "Other name…" takes any other name, such as an old measurement
+no data point is logged under any more. A data point whose logging was just switched on appears within a minute.
+
+## Access
+
+`/dash`, `/tap` and `/health` are open, because the Kindle cannot log in. Editor and API
+answer only through the admin, which lets administrators pass. If the admin has no login, so has the
+editor. To use the editor directly at `http://<host>:<port>/editor`, set an editor password in the settings.
+
+## Take over dashboards from the Python server
+
+Install the adapter with port 8090, so it runs beside the old server. Then:
 
 ```
 sudo cp /opt/kindledashboard/config/dashboards/*.json /opt/iobroker/iobroker-data/kindledashboard.0/dashboards/
@@ -65,25 +106,13 @@ the names used so far. Compare `http://<host>:8090/dash/<name>.png` with the old
 To switch over: `sudo systemctl disable --now kindledashboard`, then set the adapter's port to 8080.
 The Kindle needs no change. The way back is the reverse.
 
-### Choose measurements
-
-Charts and heat pump tiles offer a list of all numbers the chosen history instance logs, by measurement name (the alias
-if there is one), data point name and unit. "Other name…" takes any other name, such as an old measurement
-no data point is logged under any more. A data point whose logging was just switched on appears within a minute.
-
-### Access
-
-`/dash`, `/tap` and `/health` are open, because the Kindle cannot log in. Editor and API
-answer only through the admin, which lets administrators pass. If the admin has no login, so has the
-editor. To use the editor directly at `http://<host>:<port>/editor`, set an editor password in the settings.
-
-### Differences from the Python server
+## Differences from the Python server
 
 - `custom_font_url` in a theme is ignored; only the bundled fonts are used, which have no
   Chinese, Japanese or Korean characters.
 - `POST /api/dashboards` takes JSON (`{"name": "kitchen"}`) instead of a form.
 
-### Develop
+## Develop
 
 ```
 npm run check             # types
@@ -94,7 +123,27 @@ npm run test:integration  # starts the built adapter under a real js-controller 
 `src/` holds the code, `assets/` templates, fonts and the editor, `admin/` the settings page.
 A widget is one object in `src/widgets/`, registered in `src/widgets/index.ts`, with a template in `assets/templates/widgets/`.
 
+## Release
+
+1. Add an entry for the new version to `news` in `io-package.json` (English and German) and commit it.
+2. `npm version 0.3.0` sets the version everywhere, commits and tags it. It stops if the news entry is missing.
+3. `git push --follow-tags`
+
+GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) then runs all tests and publishes the release with the adapter package, the
+Kindle ZIP and the install address. Without a tag it only runs the tests and keeps both files as artifacts of the run.
+
+## License
+
+[MIT](LICENSE). The bundled fonts, icons and gridstack.js have
+[their own licences](assets/static/THIRD-PARTY-LICENSES.txt).
+
 # Python server
+
+The predecessor of the adapter: the same dashboard as a FastAPI server without ioBroker's admin. It is no longer developed and
+will be removed.
+
+It renders HTML to PDF with [WeasyPrint](https://weasyprint.org/), rasterizes it with
+[pypdfium2](https://github.com/pypdfium2-team/pypdfium2) and reduces it to the Kindle's 16 grey levels with Pillow.
 
 ## Built-in widgets
 
@@ -193,23 +242,6 @@ sudo systemctl enable --now kindledashboard
 sudo journalctl -u kindledashboard -f
 ```
 
-## Building a dashboard
-
-Open `http://<host>:8080/editor`:
-
-1. Click **New** to create a dashboard.
-2. Click a widget type under **Add widget**; it lands in the first free spot.
-3. Drag and resize on the 12×16 grid (758×1024 px, the Kindle Paperwhite native size).
-   With a tile focused, arrow keys move it and <kbd>Del</kbd> removes it.
-4. Click a tile to edit its config in the side panel.
-
-Under **Language on the Kindle** choose English or Deutsch for the texts the widgets
-render (dates, weather, labels). Everything saves automatically. The canvas shows the real rendered PNG (the same
-image the Kindle gets) behind the grid, and it refreshes after every change.
-
-Dashboards are plain JSON files under `config/dashboards/`. Editing them by
-hand is also fine.
-
 ## Grafana widget setup
 
 The grafana widget fetches a PNG from Grafana's `/render/d-solo/...` endpoint.
@@ -273,16 +305,6 @@ The panel renders with the dashboard's default time range.
 | renderer log: `net::ERR_CONNECTION_REFUSED` | `callback_url` points at `localhost`; use `172.17.0.1` |
 | widget shows `ReadTimeout` | render took longer than 60s; check the Pi's load and RAM |
 | image says "Panel not found" | wrong `panel_id` |
-
-## Kindle setup
-
-Jailbreak the Kindle (<https://kindlemodding.org>), install KUAL, then install
-the bundled Go client: see [`kindle_client/README.md`](kindle_client/README.md).
-It polls `/dash/<name>.png`, shows it with `eips`, and forwards taps to
-`/tap/<name>`. Tapping a widget zooms it full-screen; tap "back" to return.
-
-Multiple dashboards are supported — just create more (`morning`, `evening`,
-`livingroom`, …).
 
 ## Endpoints
 
