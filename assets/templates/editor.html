@@ -37,6 +37,7 @@
     </select>
   {% endif %}
   <button class="btn" type="button" data-open="new-dialog">{{ icon('plus') }} New</button>
+  <button class="btn" type="button" data-open="kindle-dialog">{{ icon('tablet') }} {{ 'Kindle einrichten' if language == 'de' else 'Set up a Kindle' }}</button>
   <span class="spacer"></span>
   {% if selected %}
     <span class="status" id="status" role="status" data-state="saved">All changes saved</span>
@@ -152,6 +153,8 @@
     </div>
   </form>
 </dialog>
+
+{% include '_kindle_setup.html' %}
 
 <dialog id="confirm-dialog">
   <form method="dialog">

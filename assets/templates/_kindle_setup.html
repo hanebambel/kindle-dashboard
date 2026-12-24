@@ -1,0 +1,86 @@
+{%- set RELEASES = 'https://github.com/hanebambel/kindle-dashboard/releases/latest' -%}
+{%- set ZIP = RELEASES + '/download/kindledashboard-kindle.zip' -%}
+{%- set conf_url = 'api/dashboards/' + (selected | urlencode) + '/kindle.conf' if selected -%}
+{%- set png_url = 'dash/' + (selected | urlencode) + '.png' if selected -%}
+{% if language == 'de' %}
+<dialog id="kindle-dialog" class="wide" lang="de" aria-labelledby="kindle-title">
+  <h2 id="kindle-title">Kindle einrichten</h2>
+  <ol>
+    <li><strong>Vorbereiten:</strong> Der Kindle (Paperwhite 1 oder 2) braucht einen
+      <a href="https://kindlemodding.org/jailbreaking/" target="_blank" rel="noopener">Jailbreak</a> und den Programmstarter
+      <a href="https://www.mobileread.com/forums/showthread.php?t=203326" target="_blank" rel="noopener">KUAL</a>.
+      Er muss im selben Netzwerk sein wie ioBroker.</li>
+    <li><strong>Programm kopieren:</strong> <a href="{{ ZIP }}" target="_blank" rel="noopener">kindledashboard-kindle.zip</a>
+      herunterladen und entpacken. Den Kindle per USB anschließen und den Ordner <code>kindledashboard</code> in den Ordner
+      <code>extensions</code> auf dem Kindle kopieren. <code>extensions</code> selbst nicht ersetzen, sonst fehlen andere Erweiterungen.</li>
+    <li><strong>Konfiguration kopieren:</strong>
+      {% if selected %}
+      Diese Datei für das Dashboard „{{ selected }}“ herunterladen und als <code>kindledashboard.conf</code> auf die oberste
+      Ebene des Kindle-Laufwerks legen, nicht in einen Ordner:
+      <pre>{{ kindle_conf }}</pre>
+      <a class="btn" href="{{ conf_url }}" download="kindledashboard.conf">kindledashboard.conf herunterladen</a><br>
+      Prüfe die Adresse in <code>server_url</code>: Es muss die IP-Adresse des ioBroker-Rechners sein. In Docker oder mit
+      mehreren Netzwerken kann sie hier falsch sein.
+      {% else %}
+      Lege zuerst ein Dashboard an, dann steht hier die fertige Datei.
+      {% endif %}</li>
+    <li><strong>Starten:</strong> Den Kindle auswerfen und abziehen, KUAL öffnen, „Kindle Dashboard“ und dann „Start dashboard“ wählen.</li>
+  </ol>
+  <h2>Bedienung</h2>
+  <ul>
+    <li>Kurz tippen: Kachel vergrößern. Unten auf „zurück“ tippen: wieder das ganze Dashboard.</li>
+    <li>Etwa eine Sekunde halten: Licht an oder aus.</li>
+    <li>Etwa fünf Sekunden halten: Dashboard beenden. Mach das immer, bevor du den Kindle an den Computer anschließt.</li>
+    <li>Der Kindle schläft nicht, solange das Dashboard läuft. Lass ihn am Ladegerät.</li>
+  </ul>
+  <h2>Es erscheint kein Dashboard?</h2>
+  <ul>
+    {% if selected %}<li>Öffne auf einem anderen Gerät im WLAN die Adresse aus <code>server_url</code> mit <code>/{{ png_url }}</code>
+      dahinter. Kommt dort kein Bild, stimmt die Adresse nicht oder eine Firewall blockiert den Port.</li>{% endif %}
+    <li>Das Protokoll liegt auf dem Kindle in <code>extensions/kindledashboard/kindledashboard.log</code>.</li>
+    <li>Mehr Hilfe: <a href="https://github.com/hanebambel/kindle-dashboard/blob/main/kindle_client/README.md" target="_blank" rel="noopener">ausführliche Anleitung (Englisch)</a></li>
+  </ul>
+  <div class="actions"><button class="btn btn-primary" type="button" data-close>Schließen</button></div>
+</dialog>
+{% else %}
+<dialog id="kindle-dialog" class="wide" aria-labelledby="kindle-title">
+  <h2 id="kindle-title">Set up a Kindle</h2>
+  <ol>
+    <li><strong>Prepare:</strong> the Kindle (Paperwhite 1 or 2) needs a
+      <a href="https://kindlemodding.org/jailbreaking/" target="_blank" rel="noopener">jailbreak</a> and the launcher
+      <a href="https://www.mobileread.com/forums/showthread.php?t=203326" target="_blank" rel="noopener">KUAL</a>.
+      It must be in the same network as ioBroker.</li>
+    <li><strong>Copy the program:</strong> download and unpack
+      <a href="{{ ZIP }}" target="_blank" rel="noopener">kindledashboard-kindle.zip</a>. Connect the Kindle by USB and copy the folder
+      <code>kindledashboard</code> into the folder <code>extensions</code> on the Kindle. Do not replace <code>extensions</code>
+      itself, or other extensions are lost.</li>
+    <li><strong>Copy the configuration:</strong>
+      {% if selected %}
+      download this file for the dashboard “{{ selected }}” and put it at the top level of the Kindle drive as
+      <code>kindledashboard.conf</code>, not into a folder:
+      <pre>{{ kindle_conf }}</pre>
+      <a class="btn" href="{{ conf_url }}" download="kindledashboard.conf">Download kindledashboard.conf</a><br>
+      Check the address in <code>server_url</code>: it must be the IP address of the ioBroker machine. In Docker or with
+      several networks it can be wrong here.
+      {% else %}
+      create a dashboard first, then the finished file appears here.
+      {% endif %}</li>
+    <li><strong>Start:</strong> eject and unplug the Kindle, open KUAL, choose “Kindle Dashboard”, then “Start dashboard”.</li>
+  </ol>
+  <h2>Use</h2>
+  <ul>
+    <li>Short tap: enlarge a tile. Tap “back” at the bottom to return to the whole dashboard.</li>
+    <li>Hold for about one second: light on or off.</li>
+    <li>Hold for about five seconds: stop the dashboard. Always do this before you connect the Kindle to a computer.</li>
+    <li>The Kindle does not sleep while the dashboard runs. Keep it on a charger.</li>
+  </ul>
+  <h2>No dashboard appears?</h2>
+  <ul>
+    {% if selected %}<li>On another device in the Wi-Fi, open the address from <code>server_url</code> followed by <code>/{{ png_url }}</code>.
+      If no picture appears there, the address is wrong or a firewall blocks the port.</li>{% endif %}
+    <li>The log is on the Kindle in <code>extensions/kindledashboard/kindledashboard.log</code>.</li>
+    <li>More help: <a href="https://github.com/hanebambel/kindle-dashboard/blob/main/kindle_client/README.md" target="_blank" rel="noopener">detailed guide</a></li>
+  </ul>
+  <div class="actions"><button class="btn btn-primary" type="button" data-close>Close</button></div>
+</dialog>
+{% endif %}

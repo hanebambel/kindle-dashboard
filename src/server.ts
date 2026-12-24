@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer as createHttpServer, type IncomingMessage, type Server } from 'node:http';
+import { networkInterfaces } from 'node:os';
 import { extname, join, sep } from 'node:path';
 import { ASSETS, BACK_STRIP_HEIGHT, errorPng, Renderer, templates } from './render.ts';
 import type { Source } from './source.ts';
@@ -25,6 +26,8 @@ export interface Deps {
     source: Source;
     /** Lets browsers use the editor without going through the ioBroker admin; empty = not possible. */
     editorPassword: string;
+    /** Language of the setup guide; the rest of the editor is English. */
+    language: string;
     log: { warn(message: string): void; error(message: string): void };
 }
 
@@ -94,6 +97,28 @@ function hasPassword(req: IncomingMessage, password: string): boolean {
     );
 }
 
+/** Where the Kindle finds this server. Through the admin we only see the local address, so look for the one in the LAN. */
+function lanAddress(req: IncomingMessage): string | undefined {
+    const own = req.socket.localAddress?.replace(/^::ffff:/, '') ?? '';
+    if (/^\d+(\.\d+){3}$/.test(own) && !own.startsWith('127.')) {
+        return own;
+    }
+    // ponytail: takes the first one; with several networks the user corrects the file, as the guide says
+    return Object.values(networkInterfaces())
+        .flat()
+        .find(i => i?.family === 'IPv4' && !i.internal)?.address;
+}
+
+/** The settings file of the Kindle client; see kindle_client/config.example.conf. */
+const kindleConf = (name: string, req: IncomingMessage): string => `# Belongs in the top folder of the Kindle drive, as kindledashboard.conf
+server_url=http://${lanAddress(req) ?? 'IP-OF-IOBROKER'}:${req.socket.localPort}
+dashboard=${name}
+# With several Kindles: a different name on each
+device_id=kindle
+# Seconds between two refreshes
+poll_interval=60
+`;
+
 /** The widget under a touch, or undefined. */
 export function tileAt(dash: Dashboard, x: number, y: number): Tile | undefined {
     const col = x / (dash.size.w / dash.grid.cols);
@@ -103,7 +128,7 @@ export function tileAt(dash: Dashboard, x: number, y: number): Tile | undefined 
     );
 }
 
-export function createServer({ store, renderer, source, editorPassword, log }: Deps): Server {
+export function createServer({ store, renderer, source, editorPassword, language, log }: Deps): Server {
     /** Which widget a device looks at enlarged. Forgotten on restart. */
     const zoomed = new Map<string, string>();
     const viewKey = (dash: string, device: string): string => JSON.stringify([dash, device]);
@@ -156,18 +181,21 @@ export function createServer({ store, renderer, source, editorPassword, log }: D
         return picture(name, device);
     }
 
-    function editor(name: string | null, port: number | undefined): Reply {
+    function editor(name: string | null, req: IncomingMessage): Reply {
         const dashboards = store.list();
+        const selected = name !== null && dashboards.includes(name) ? name : dashboards[0];
         return page(
             templates.render('editor.html', {
                 dashboards,
-                selected: name !== null && dashboards.includes(name) ? name : dashboards[0],
+                selected,
                 widget_types: [...WIDGETS.keys()].sort(),
                 theme_presets: PRESETS,
                 theme_fonts: Object.keys(FONTS),
                 theme_borders: Object.keys(BORDERS),
                 theme_densities: Object.keys(DENSITIES),
-                port,
+                language,
+                port: req.socket.localPort,
+                kindle_conf: selected && kindleConf(selected, req),
             }),
         );
     }
@@ -223,6 +251,13 @@ export function createServer({ store, renderer, source, editorPassword, log }: D
         switch (`${req.method} ${[part, id === undefined ? '' : ':id', extra].filter(Boolean).join('/')}`) {
             case 'GET ':
                 return json(store.load(name));
+            case 'GET kindle.conf':
+                store.load(name); // 404 if there is none
+                return {
+                    type: 'text/plain; charset=utf-8',
+                    body: kindleConf(name, req),
+                    headers: { 'Content-Disposition': 'attachment; filename="kindledashboard.conf"' },
+                };
             case 'DELETE ':
                 store.delete(name);
                 return json({ deleted: name });
@@ -326,7 +361,7 @@ export function createServer({ store, renderer, source, editorPassword, log }: D
                 throw new HttpError(415, 'expected JSON');
             }
             if (isGet && area === 'editor' && !rest.length) {
-                return editor(url.searchParams.get('name'), req.socket.localPort);
+                return editor(url.searchParams.get('name'), req);
             }
             if (isGet && area === 'preview' && rest.length === 1) {
                 return page(await renderer.html(store.load(rest[0]!)));

@@ -19,10 +19,10 @@ const source = new FakeSource();
 source.objects = { 'x.0.t': { id: 'x.0.t', name: 'Außen "Nord"', unit: '°C' } };
 source.states = { a: 1 };
 
-async function start(editorPassword = '') {
+async function start(editorPassword = '', language = 'en') {
     store = new Store(mkdtempSync(join(tmpdir(), 'kd-')), t => WIDGETS.has(t));
     const log = { warn: () => {}, error: () => {} };
-    const server = createServer({ store, source, renderer: new Renderer(envOf(source)), editorPassword, log });
+    const server = createServer({ store, source, renderer: new Renderer(envOf(source)), editorPassword, language, log });
     await new Promise<void>(ok => server.listen(0, '0.0.0.0', ok));
     servers.push(server);
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -96,6 +96,22 @@ test('editor page: chosen dashboard, only relative addresses', async () => {
     for (const text of [page, ...(await Promise.all(files))]) assert.doesNotMatch(text, /(["'`(]|=\s*)\/(api|static|dash|editor|tap)\b/);
     for (const [, path] of page.matchAll(/(?:src|href)="(static\/[^"]+)"/g)) assert.equal((await ask('GET', `/${path}`)).status, 200, path);
     assert.equal((await ask('GET', '/')).headers.get('location'), 'editor');
+});
+
+test('Kindle setup: finished config file, guide in the language of ioBroker', async () => {
+    store.save('küche', newDashboard('küche'));
+    const lan = Object.values(networkInterfaces()).flat().find(i => i?.family === 'IPv4' && !i.internal)?.address ?? 'IP-OF-IOBROKER';
+    const conf = await ask('GET', '/api/dashboards/k%C3%BCche/kindle.conf');
+    assert.match(conf.headers.get('content-disposition')!, /attachment; filename="kindledashboard\.conf"/);
+    const lines = (conf.body as string).split('\n').filter(l => l && !l.startsWith('#'));
+    assert.deepEqual(lines, [`server_url=http://${lan}:${new URL(base).port}`, 'dashboard=küche', 'device_id=kindle', 'poll_interval=60']);
+    assert.equal((await ask('GET', '/api/dashboards/nope/kindle.conf')).status, 404);
+    assert.equal((await ask('GET', '/api/dashboards/k%C3%BCche/kindle.conf', undefined, {})).status, 403);
+    const page = (await ask('GET', '/editor')).body as string;
+    assert.match(page, /Set up a Kindle/);
+    assert.ok(page.includes(lines[0]!) && page.includes('href="api/dashboards/k%C3%BCche/kindle.conf"'));
+    await start('', 'de');
+    assert.match((await ask('GET', '/editor')).body, /Kindle einrichten[^]*Lege zuerst ein Dashboard an/);
 });
 
 test('picture, zoom by tapping, and back', async () => {

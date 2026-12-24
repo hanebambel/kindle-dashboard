@@ -38,6 +38,15 @@
       },
       "xs": 12, "sm": 12, "md": 4, "lg": 4, "xl": 4
     },
+    "_kindle": {
+      "type": "staticText",
+      "newLine": true,
+      "text": {
+        "en": "To set up a Kindle: open the \"Kindle Dashboard\" tab in the admin and press \"Set up a Kindle\". It holds the instructions and the finished configuration file.",
+        "de": "Einen Kindle einrichten: im Admin den Tab „Kindle Dashboard“ öffnen und „Kindle einrichten“ drücken. Dort stehen die Anleitung und die fertige Konfigurationsdatei."
+      },
+      "xs": 12, "sm": 12, "md": 12, "lg": 12, "xl": 12
+    },
     "_passwords": {
       "type": "header",
       "size": 4,

@@ -161,7 +161,8 @@ class KindleDashboard extends utils.Adapter {
             return found;
         };
 
-        const source = new IoBrokerSource(this, system?.language ?? 'en', history);
+        const language = system?.language ?? 'en';
+        const source = new IoBrokerSource(this, language, history);
         const dir = join(utils.getAbsoluteInstanceDataDir(this), 'dashboards');
         const store = new Store(dir, type => WIDGETS.has(type));
         this.server = createServer({
@@ -169,6 +170,7 @@ class KindleDashboard extends utils.Adapter {
             source,
             renderer: new Renderer({ source, secret }),
             editorPassword,
+            language,
             log: this.log,
         });
         this.server.on('error', (e: NodeJS.ErrnoException) => {

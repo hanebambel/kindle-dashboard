@@ -217,6 +217,13 @@ dialog {
 dialog::backdrop { background: rgb(0 0 0 / 0.4); }
 dialog h2 { margin: 0 0 14px; font-size: 16px; }
 dialog p { margin: 0 0 16px; color: var(--muted); }
+dialog.wide { width: min(640px, calc(100vw - 32px)); }
+dialog.wide li { margin-bottom: 10px; }
+dialog.wide a { color: var(--accent); }
+dialog.wide a.btn { color: inherit; }
+dialog.wide ol, dialog.wide ul { margin: 0 0 16px; padding-left: 20px; }
+dialog.wide pre { overflow-x: auto; margin: 8px 0; padding: 10px 12px; border-radius: var(--radius-sm);
+                  background: var(--surface-2); font: 12px/1.5 var(--mono); }
 dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 dialog .error { color: var(--danger); font-size: 13px; min-height: 1em; margin: 6px 0 0; }
 .toast {
