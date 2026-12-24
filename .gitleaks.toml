@@ -15,8 +15,9 @@ path = '''(^|/)config/secrets\.json$'''
 
 [[rules]]
 id = "dashboard-config"
-description = "A dashboard config can contain credentials typed into the editor; only example.json is committed"
+description = "A dashboard config can contain credentials typed into the editor"
 path = '''(^|/)config/dashboards/[^/]+\.json$'''
 
+    # Only in the history, before the Python server was removed.
     [[rules.allowlists]]
     paths = ['''(^|/)config/dashboards/example\.json$''']

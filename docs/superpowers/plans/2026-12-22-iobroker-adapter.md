@@ -113,5 +113,5 @@
 ### Task 7: Abnahme auf Pi und Kindle (gemeinsam)
 
 - [x] Adapter parallel auf Port 8090 installieren, Dashboards kopieren, Bilder vergleichen
-- [ ] systemd-Dienst stoppen, Adapter auf 8080, Kindle prüfen, einige Tage laufen lassen
-- [ ] Danach Python-Code entfernen
+- [x] systemd-Dienst stoppen, Adapter auf 8080, Kindle prüfen, einige Tage laufen lassen
+- [x] Danach Python-Code entfernen

@@ -83,7 +83,7 @@ test('the error picture', async () => {
 });
 
 test('a dashboard file of the Python server works unchanged', async () => {
-    const dir = new URL('../config/dashboards/', import.meta.url).pathname;
+    const dir = new URL('./fixtures/', import.meta.url).pathname;
     const old = new Store(dir, type => WIDGETS.has(type)).load('example');
     old.widgets = old.widgets.filter(w => !['weather', 'daylight', 'calendar', 'grafana'].includes(w.type)); // no network
     assert.ok(old.widgets.length);

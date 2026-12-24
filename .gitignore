@@ -3,9 +3,8 @@ __pycache__/
 .venv/
 .pytest_cache/
 *.egg-info/
-config/secrets.json
-config/dashboards/*.json
-!config/dashboards/example.json
+# Passwords and dashboards of the former Python server, still present in old clones
+config/
 *.tmp
 .DS_Store
 kindle_client/build/
