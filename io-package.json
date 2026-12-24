@@ -3,6 +3,10 @@
     "name": "kindledashboard",
     "version": "0.1.1",
     "news": {
+      "0.2.0": {
+        "en": "Guide for setting up a Kindle in the dashboard editor, with the finished configuration file. The program for the Kindle comes with each release.",
+        "de": "Anleitung zum Einrichten eines Kindle im Dashboard-Editor, mit fertiger Konfigurationsdatei. Das Programm für den Kindle liegt jedem Release bei."
+      },
       "0.1.1": {
         "en": "Charts and heat pump: choose the measurement from a list of all logged values",
         "de": "Diagramme und Wärmepumpe: Messwert aus einer Liste aller protokollierten Werte wählen"
@@ -19,7 +23,8 @@
     },
     "authors": ["Jan"],
     "keywords": ["kindle", "e-ink", "dashboard"],
-    "licenseInformation": { "type": "free" },
+    "licenseInformation": { "type": "free", "license": "MIT" },
+    "readme": "https://github.com/hanebambel/kindle-dashboard/blob/main/README.md",
     "platform": "Javascript/Node.js",
     "icon": "kindledashboard.svg",
     "enabled": true,

@@ -5,7 +5,11 @@
   "author": {
     "name": "Jan"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hanebambel/kindle-dashboard.git"
+  },
   "private": true,
   "type": "module",
   "main": "build/main.js",
@@ -29,7 +33,8 @@
     "check": "tsc --noEmit",
     "test": "node --test \"test/*.test.ts\"",
     "test:integration": "npm run build && mocha test/integration.js --exit",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "version": "node scripts/release.ts && git add io-package.json"
   },
   "dependencies": {
     "@iobroker/adapter-core": "^3.5.0",
