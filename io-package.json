@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "kindledashboard",
-    "version": "0.1.1",
+    "version": "0.2.0",
     "news": {
       "0.2.0": {
         "en": "Guide for setting up a Kindle in the dashboard editor, with the finished configuration file. The program for the Kindle comes with each release.",
