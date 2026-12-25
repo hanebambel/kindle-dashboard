@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "kindledashboard",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "news": {
       "0.3.0": {
         "en": "Setup script for the Kindle (macOS, Linux): finds ioBroker in the network, offers the dashboards and copies the program. The names of the dashboards can now be read in the network without a login.",
