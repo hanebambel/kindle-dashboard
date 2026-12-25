@@ -9,10 +9,40 @@ events to `POST /tap/<name>`.
 1. Jailbreak your Kindle (https://kindlemodding.org/jailbreaking/).
 2. Install KUAL (https://www.mobileread.com/forums/showthread.php?t=203326).
 3. Download [kindledashboard-kindle.zip](https://github.com/hanebambel/kindle-dashboard/releases/latest/download/kindledashboard-kindle.zip)
-   and unpack it. It contains one folder, `kindledashboard`.
-4. If a dashboard already runs on the Kindle, stop it (hold a finger on the screen for five seconds). Connect the Kindle by USB
-   and copy the folder `kindledashboard` into `extensions` on the Kindle drive. Do not replace `extensions` itself.
-5. Put `kindledashboard.conf` at the top level of the Kindle drive, not into a folder. The adapter's editor offers the
+   and unpack it. It contains the script `setup.sh` and the folder `kindledashboard`.
+4. If a dashboard already runs on the Kindle, stop it (hold a finger on the screen for five seconds). Connect the Kindle by USB.
+5. On macOS or Linux, open a terminal in the unpacked folder and run:
+
+   ```
+   sh setup.sh
+   ```
+
+   The first time it asks for everything, later it shows a menu:
+
+   ```
+   Kindle: /Volumes/Kindle
+
+     1) ioBroker     http://192.168.1.10:8080
+     2) Dashboard    morning
+     3) Device name  kitchen
+     4) Program      up to date
+     s) Save and quit
+     q) Quit without saving
+   ```
+
+   It searches your network for the adapter on port 8080. If the adapter uses another port or is in another network, type the
+   address. The search and the list of dashboards need an adapter newer than 0.2.0; with an older one, type address and name.
+   The script changes only the settings shown here. All others in `kindledashboard.conf` stay as they are.
+6. Eject the Kindle. Open KUAL → "Kindle Dashboard" → "Start dashboard".
+
+To update the program, repeat steps 3 to 5 and choose 4 in the menu.
+
+### Install by hand
+
+For Windows, or to change the settings the script does not show. Instead of step 5:
+
+1. Copy the folder `kindledashboard` into `extensions` on the Kindle drive. Do not replace `extensions` itself.
+2. Put `kindledashboard.conf` at the top level of the Kindle drive, not into a folder. The adapter's editor offers the
    finished file under **Set up a Kindle**. Or copy `config.example.conf` from the ZIP there under that name and edit it:
 
    | Setting | Meaning |
@@ -24,9 +54,7 @@ events to `POST /tap/<name>`.
    | `light_level` | optional, 1-24, default 10: brightness that a long press switches on |
    | `keep_awake` | optional, default 1: see "Power" below |
 
-6. Eject the Kindle. Open KUAL → "Kindle Dashboard" → "Start dashboard".
-
-To update, repeat steps 3 and 4. The configuration stays, because it is not in that folder.
+To update, copy the folder again. The configuration stays, because it is not in that folder.
 
 ## Stopping the dashboard from the Kindle
 
@@ -131,7 +159,7 @@ compatible with older Kindle kernels. Go 1.20+ switched the Linux runtime to
 
 Produces `build/kindled` — a statically-linked ARMv7 binary suitable for PW1/PW2.
 
-`make package` also puts it with the KUAL files into `build/kindledashboard-kindle.zip`, the file of the releases.
+`make package` also puts it with `setup.sh` and the KUAL files into `build/kindledashboard-kindle.zip`, the file of the releases.
 
 If you want to override the toolchain explicitly:
 
@@ -184,6 +212,7 @@ kindle_client/
 ├── Makefile
 ├── README.md
 ├── config.example.conf
+├── setup.sh
 ├── cmd/kindled/main.go
 ├── internal/kindled/
 │   ├── config.go

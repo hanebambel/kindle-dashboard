@@ -10,20 +10,25 @@
       <a href="https://kindlemodding.org/jailbreaking/" target="_blank" rel="noopener">Jailbreak</a> und den Programmstarter
       <a href="https://www.mobileread.com/forums/showthread.php?t=203326" target="_blank" rel="noopener">KUAL</a>.
       Er muss im selben Netzwerk sein wie ioBroker.</li>
-    <li><strong>Programm kopieren:</strong> <a href="{{ ZIP }}" target="_blank" rel="noopener">kindledashboard-kindle.zip</a>
-      herunterladen und entpacken. Den Kindle per USB anschließen und den Ordner <code>kindledashboard</code> in den Ordner
-      <code>extensions</code> auf dem Kindle kopieren. <code>extensions</code> selbst nicht ersetzen, sonst fehlen andere Erweiterungen.</li>
-    <li><strong>Konfiguration kopieren:</strong>
+    <li><strong>Verbinden:</strong> <a href="{{ ZIP }}" target="_blank" rel="noopener">kindledashboard-kindle.zip</a>
+      herunterladen und entpacken. Läuft auf dem Kindle schon ein Dashboard, beende es. Dann den Kindle per USB anschließen.</li>
+    <li><strong>Einrichten (macOS, Linux):</strong> Im entpackten Ordner ein Terminal öffnen und <code>sh setup.sh</code> eingeben.
+      Das Skript sucht ioBroker im Netzwerk, zeigt deine Dashboards zur Auswahl und kopiert das Programm. Starte es erneut,
+      wenn du später etwas ändern willst.
+      <details><summary>Von Hand, zum Beispiel unter Windows</summary>
+      <p>Den Ordner <code>kindledashboard</code> in den Ordner <code>extensions</code> auf dem Kindle kopieren.
+      <code>extensions</code> selbst nicht ersetzen, sonst fehlen andere Erweiterungen.</p>
       {% if selected %}
-      Diese Datei für das Dashboard „{{ selected }}“ herunterladen und als <code>kindledashboard.conf</code> auf die oberste
-      Ebene des Kindle-Laufwerks legen, nicht in einen Ordner:
+      <p>Diese Datei für das Dashboard „{{ selected }}“ herunterladen und als <code>kindledashboard.conf</code> auf die oberste
+      Ebene des Kindle-Laufwerks legen, nicht in einen Ordner:</p>
       <pre>{{ kindle_conf }}</pre>
-      <a class="btn" href="{{ conf_url }}" download="kindledashboard.conf">kindledashboard.conf herunterladen</a><br>
-      Prüfe die Adresse in <code>server_url</code>: Es muss die IP-Adresse des ioBroker-Rechners sein. In Docker oder mit
-      mehreren Netzwerken kann sie hier falsch sein.
+      <a class="btn" href="{{ conf_url }}" download="kindledashboard.conf">kindledashboard.conf herunterladen</a>
+      <p>Prüfe die Adresse in <code>server_url</code>: Es muss die IP-Adresse des ioBroker-Rechners sein. In Docker oder mit
+      mehreren Netzwerken kann sie hier falsch sein.</p>
       {% else %}
-      Lege zuerst ein Dashboard an, dann steht hier die fertige Datei.
-      {% endif %}</li>
+      <p>Lege zuerst ein Dashboard an, dann steht hier die fertige Datei.</p>
+      {% endif %}
+      </details></li>
     <li><strong>Starten:</strong> Den Kindle auswerfen und abziehen, KUAL öffnen, „Kindle Dashboard“ und dann „Start dashboard“ wählen.</li>
   </ol>
   <h2>Bedienung</h2>
@@ -50,21 +55,26 @@
       <a href="https://kindlemodding.org/jailbreaking/" target="_blank" rel="noopener">jailbreak</a> and the launcher
       <a href="https://www.mobileread.com/forums/showthread.php?t=203326" target="_blank" rel="noopener">KUAL</a>.
       It must be in the same network as ioBroker.</li>
-    <li><strong>Copy the program:</strong> download and unpack
-      <a href="{{ ZIP }}" target="_blank" rel="noopener">kindledashboard-kindle.zip</a>. Connect the Kindle by USB and copy the folder
-      <code>kindledashboard</code> into the folder <code>extensions</code> on the Kindle. Do not replace <code>extensions</code>
-      itself, or other extensions are lost.</li>
-    <li><strong>Copy the configuration:</strong>
+    <li><strong>Connect:</strong> download and unpack
+      <a href="{{ ZIP }}" target="_blank" rel="noopener">kindledashboard-kindle.zip</a>. If a dashboard already runs on the Kindle,
+      stop it. Then connect the Kindle by USB.</li>
+    <li><strong>Set up (macOS, Linux):</strong> open a terminal in the unpacked folder and enter <code>sh setup.sh</code>.
+      The script finds ioBroker in your network, offers your dashboards and copies the program. Run it again whenever you want
+      to change something.
+      <details><summary>By hand, for example on Windows</summary>
+      <p>Copy the folder <code>kindledashboard</code> into the folder <code>extensions</code> on the Kindle. Do not replace
+      <code>extensions</code> itself, or other extensions are lost.</p>
       {% if selected %}
-      download this file for the dashboard “{{ selected }}” and put it at the top level of the Kindle drive as
-      <code>kindledashboard.conf</code>, not into a folder:
+      <p>Download this file for the dashboard “{{ selected }}” and put it at the top level of the Kindle drive as
+      <code>kindledashboard.conf</code>, not into a folder:</p>
       <pre>{{ kindle_conf }}</pre>
-      <a class="btn" href="{{ conf_url }}" download="kindledashboard.conf">Download kindledashboard.conf</a><br>
-      Check the address in <code>server_url</code>: it must be the IP address of the ioBroker machine. In Docker or with
-      several networks it can be wrong here.
+      <a class="btn" href="{{ conf_url }}" download="kindledashboard.conf">Download kindledashboard.conf</a>
+      <p>Check the address in <code>server_url</code>: it must be the IP address of the ioBroker machine. In Docker or with
+      several networks it can be wrong here.</p>
       {% else %}
-      create a dashboard first, then the finished file appears here.
-      {% endif %}</li>
+      <p>Create a dashboard first, then the finished file appears here.</p>
+      {% endif %}
+      </details></li>
     <li><strong>Start:</strong> eject and unplug the Kindle, open KUAL, choose “Kindle Dashboard”, then “Start dashboard”.</li>
   </ol>
   <h2>Use</h2>

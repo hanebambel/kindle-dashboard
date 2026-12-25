@@ -170,6 +170,14 @@ test('access: the Kindle needs nothing, the editor the admin or the password', a
     }
 });
 
+test('the setup script on the computer gets the names of the dashboards', async () => {
+    const list = () => ask('GET', '/dashboards', undefined, {});
+    assert.equal((await list()).body, 'kindledashboard\n');
+    for (const name of ['küche', 'd']) store.save(name, newDashboard(name));
+    const { status, type, body } = await list();
+    assert.deepEqual([status, type, body], [200, 'text/plain; charset=utf-8', 'kindledashboard\nd\nküche\n']);
+});
+
 test('bad requests', async () => {
     const form = await fetch(`${base}/api/dashboards`, { method: 'POST', headers: { ...PROXY, 'Content-Type': 'text/plain' }, body: '{"name":"x"}' });
     assert.equal(form.status, 415, 'a foreign website cannot write');

@@ -41,16 +41,15 @@ js-controller 7.2.5, admin 8.3.27).
 
 ## Set up a Kindle
 
-Works with a Paperwhite 1 or 2. The button **Set up a Kindle** in the dashboard editor shows these steps too, with
-the configuration file already filled in.
+Works with a Paperwhite 1 or 2. The button **Set up a Kindle** in the dashboard editor shows these steps too.
 
 1. [Jailbreak](https://kindlemodding.org/jailbreaking/) the Kindle and install the launcher
    [KUAL](https://www.mobileread.com/forums/showthread.php?t=203326).
 2. Download [kindledashboard-kindle.zip](https://github.com/hanebambel/kindle-dashboard/releases/latest/download/kindledashboard-kindle.zip)
-   and unpack it. Connect the Kindle by USB and copy the folder `kindledashboard` into the folder `extensions` on the Kindle.
-   Do not replace `extensions` itself, or other extensions are lost.
-3. In the dashboard editor press **Set up a Kindle**, download `kindledashboard.conf` and put it at the top level of the Kindle
-   drive. Check that `server_url` holds the IP address of the ioBroker machine.
+   and unpack it. If a dashboard already runs on the Kindle, stop it. Connect the Kindle by USB.
+3. On macOS or Linux, open a terminal in the unpacked folder and run `sh setup.sh`. It finds ioBroker in your network, offers
+   your dashboards and copies the program. Run it again whenever you want to change something.
+   On Windows, or without the script, [copy the files by hand](kindle_client/README.md#install-by-hand).
 4. Eject and unplug the Kindle, open KUAL, choose **Kindle Dashboard**, then **Start dashboard**.
 
 Tap a tile to enlarge it and "back" to return. Hold for one second to switch the light, for five seconds to stop the
@@ -171,7 +170,8 @@ The panel renders with the dashboard's default time range.
 
 ## Access
 
-`/dash`, `/tap` and `/health` are open, because the Kindle cannot log in. Editor and API
+`/dash`, `/tap`, `/dashboards` and `/health` are open, because the Kindle and its setup script cannot log in: anyone in
+your network can see the pictures and the names of the dashboards. Editor and API
 answer only through the admin, which lets administrators pass. If the admin has no login, so has the
 editor. To use the editor directly at `http://<host>:<port>/editor`, set an editor password in the settings.
 
@@ -180,6 +180,7 @@ editor. To use the editor directly at `http://<host>:<port>/editor`, set an edit
 | Method | Path | Purpose |
 |--------|------|---------|
 | GET    | `/health` | liveness probe |
+| GET    | `/dashboards` | names of the dashboards as text, one per line after the line `kindledashboard` |
 | GET    | `/dash/<name>.png?device=<id>` | the picture (each device has its own enlarged tile) |
 | POST   | `/tap/<name>` `{device, x, y}` | handle a touch, return the new picture |
 | GET    | `/preview/<name>` | dashboard as HTML 🔒 |

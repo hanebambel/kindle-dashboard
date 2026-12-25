@@ -327,6 +327,10 @@ export function createServer({ store, renderer, source, editorPassword, language
         if (isGet && area === 'health') {
             return json({ status: 'ok' });
         }
+        // For kindle_client/setup.sh: the first line tells it that this is us; text, because a shell cannot read JSON.
+        if (isGet && area === 'dashboards' && !rest.length) {
+            return { type: 'text/plain; charset=utf-8', body: ['kindledashboard', ...store.list(), ''].join('\n') };
+        }
         if (isGet && area === 'dash' && rest.length === 1 && rest[0]!.endsWith('.png')) {
             const name = rest[0]!.slice(0, -4);
             return picture(name, url.searchParams.get('device'));
